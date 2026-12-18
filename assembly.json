@@ -32,7 +32,7 @@
       "bash",
       "tools/launch-desktop.sh"
     ],
-    "try": "sleight now stands on the desktop with no window frame or ground: drag bare paper to move it, right drag to resize, and close it with the cross in the right pocket. Open setup, folds and choose screenprint: the dots hold still while the paper folds and turns over them, and drifting under dots sets them moving on their own. Play the included passage. Pull a tip or press open.",
+    "try": "Three new soundmap shapes. Open setup, then folds, and under shape choose moth, lotus or fan. Pull a tip to open the map, turn it with a drag on the floor, and drag final width to see the moth's wings and the fan's leaf spread. Open image and all to see the leaves join each shape.",
     "setup": {
       "command": [
         "bash",

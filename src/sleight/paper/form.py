@@ -6,6 +6,43 @@ from ..walls import FACES
 from .geometry import bearing, lerp
 
 
+SIDES = ("room", "mix", "presets", "image")
+
+
+def every(**wing):
+    return dict.fromkeys(SIDES, wing)
+
+
+# How each shape's four wings leave the common crease pattern, per side and
+# at full opening. v widens the outer edge, reach carries it out, offset
+# slides it along the wall, point sends the tip past the edge, lean slides
+# the tip, z lifts the wing and swing widens it with the final width.
+WINGS = {
+    "sleeve": every(v=44, reach=-18),
+    "pinwheel": every(offset=-84),
+    "crossing": {name: dict(v=33, offset=44 if i % 2 else -44) for i, name in enumerate(SIDES)},
+    # Forewings sweep forward from the two sides and the wingspan is the
+    # stereo width. A small head and a pointed abdomen close the body.
+    "moth": {
+        "room": dict(v=-80, reach=-34, point=8, z=6),
+        "mix": dict(v=30, reach=96, offset=-86, point=40, lean=-70, z=-26),
+        "presets": dict(v=-78, reach=30, point=46, z=-4),
+        "image": dict(v=30, reach=96, offset=86, point=40, lean=70, z=-26),
+    },
+    "lotus": every(v=-64, point=74, z=30),
+    # One pleated leaf opens in front of the listener, as wide as the image.
+    "fan": {
+        "room": dict(v=176, reach=96, point=30, z=-10, swing=70),
+        "mix": dict(v=-46, reach=-10, offset=-40, z=6),
+        "presets": dict(v=-70, reach=26),
+        "image": dict(v=-46, reach=-10, offset=40, z=6),
+    },
+}
+# How much farther than the pocket each shape reaches at its widest
+# settings, so the frame holds all of it at every quarter turn.
+SPAN = {"moth": 1.45, "lotus": 1.24, "fan": 1.47}
+
+
 @dataclass
 class Grip:
     id: str
@@ -82,15 +119,11 @@ class Form:
             z += k * (1 - opening) * 63
             v = 87 + k * (18 if i % 2 else 48)
             v += k * (52 * breadth if side else (spread - 0.5) * 100 if i == 0 else 50 - 100 * focus)
-            offset = 0
-            if self.shape == "sleeve":
-                v += 44 * k
-                reach -= 18 * k
-            elif self.shape == "pinwheel":
-                offset = -84 * k
-            elif self.shape == "crossing":
-                offset = (1 if i % 2 else -1) * 44 * k
-                v += 33 * k
+            wing = WINGS.get(self.shape, {}).get(name, {})
+            v += k * (wing.get("v", 0) + wing.get("swing", 0) * (2 * width - 1))
+            reach += k * wing.get("reach", 0)
+            offset = k * wing.get("offset", 0)
+            z += k * wing.get("z", 0)
 
             # Allow for the asymmetric front and rear cuts at the hinge.
             reach = max(distance + (16 if side else 66 if i == 2 else 32) * k, reach)
@@ -101,7 +134,11 @@ class Form:
             # Separate the two tips along the wing as the stereo image widens.
             twist = k * (r["widening"] / 200) * min(30, reach - distance - 4) if side else 0
             outer = point(offset - v, reach - twist, z), point(offset + v, reach, z + twist)
-            tip = point(offset, reach - 49 * (1 - k), z * (0.88 + 0.12 * (r["reflections"] + 25) / 45))
+            tip = point(
+                offset + k * wing.get("lean", 0),
+                reach + k * wing.get("point", 0) - 49 * (1 - k),
+                z * (0.88 + 0.12 * (r["reflections"] + 25) / 45),
+            )
             mid = lerp(lerp(l, u, 0.5), tip, 0.34 + k * (0.42 - 0.53 * breadth))
             if i == 2:
                 mid = lerp(d, tip, 0.43 * (1 - k) + k * 0.65 * (1 - focus))
@@ -123,6 +160,13 @@ class Form:
             def facet(shade, pts, wall=fac, name=name):
                 m.faces.append((name, wall, shade, pts))
 
+            if self.shape == "moth" and side:
+                # A hindwing lies under each forewing, from the rear half of the same edge.
+                turn = 1 if i == 1 else -1
+                hip = c if i == 1 else e
+                edge = (hip[0] + turn * 178 * k, hip[1] + 34 * k, 6 * k)
+                facet(-0.46, [hip, (hip[0] + turn * 150 * k, hip[1] - 96 * k, -12 * k), edge])
+                facet(-0.28, [hip, edge, lerp(l, u, 0.5)])
             facet(-0.44, [l, A, x, mid])
             facet(-0.52, [u, B, y, mid])
             facet(0.15, [x, tip, mid, A])
@@ -140,6 +184,33 @@ class Form:
                 facet(-0.23, [y, mid, valley])
             facet(0.27, [x, lerp(lerp(x, tip, 0.11), A, 0.065), A])
             facet(-0.47, [y, B, lerp(lerp(y, tip, 0.11), B, 0.065)])
+            if self.shape == "moth" and i == 0:
+                # Two antennae rise from the head itself, however narrow it is drawn.
+                for turn, corner in ((-1, x), (1, y)):
+                    rise = point(turn * 104 * k, 96 * k, 34 * k)
+                    facet(0.2, [tip, lerp(tip, corner, 0.7), tuple(p + q for p, q in zip(tip, rise))])
+            elif self.shape == "lotus":
+                # A second ring: one smaller petal stands over each corner
+                # and leans farther out as the room grows.
+                far = (c, e, a, b)[i]
+                lean = k * (62 + 0.19 * distance) / (u[0] ** 2 + u[1] ** 2) ** 0.5
+                peak = (u[0] * (1 + lean), u[1] * (1 + lean), 78 * k)
+                facet(0.3, [lerp(u, l, 0.34), peak, u])
+                facet(-0.36, [u, peak, lerp(u, far, 0.34)])
+            elif self.shape == "fan" and i == 0:
+                # Pleats run from the hinge to the wide edge, light and shade by turns.
+                # The outer edge bows out to the tip, so the leaf ends in an arc.
+                def rim(t, x=x, y=y, tip=tip):
+                    flat = lerp(x, y, t)
+                    return lerp(flat, tuple(p + q - r for p, q, r in zip(flat, tip, lerp(x, y, 0.5))), 1 - (2 * t - 1) ** 2)
+
+                # The pleats grow out of the hinge with the opening. Shut, there are none.
+                for j in range(8):
+                    base, foot = lerp(l, u, j / 8), lerp(l, u, (j + 1) / 8)
+                    o1, o2 = lerp(base, rim(j / 8), k), lerp(foot, rim((j + 1) / 8), k)
+                    ridge = ((o1[0] + o2[0]) / 2, (o1[1] + o2[1]) / 2, (o1[2] + o2[2]) / 2 + 16 * k)
+                    facet(0.22, [base, o1, ridge, foot])
+                    facet(-0.3, [foot, ridge, o2])
 
         def add(id, key, part, curve, also=""):
             m.grips.append(Grip(id, key, part, curve(r[key]), curve, also))

@@ -46,7 +46,7 @@ class Paper(unittest.TestCase):
             for fraction in (0, 0.42, 1):
                 values = {v.id: v.low + (v.high - v.low) * fraction for v in VALUES}
                 form = Form(values, linked=linked, micro=linked)
-                for shape in ("sleeve", "pocket", "pinwheel", "crossing"):
+                for shape in ("sleeve", "pocket", "pinwheel", "crossing", "moth", "lotus", "fan"):
                     form.shape = shape
                     model = form.fold()
                     self.assertEqual(len({g.id for g in model.grips}), len(model.grips))
@@ -69,6 +69,62 @@ class Paper(unittest.TestCase):
             if key == "final-width":
                 tips = [max(x for _, _, _, face in pose.faces for x, _, _ in face) for pose in poses]
                 self.assertTrue(all(a < b for a, b in zip(tips, tips[1:])))
+
+    def test_moth_lotus_and_fan_are_their_own_shapes(self):
+        from sleight.paper.form import SIDES, SPAN
+
+        values = {v.id: (v.low + v.high) / 2 for v in VALUES}
+
+        def folded(shape, opening=1.0, **changes):
+            form = Form({**values, **changes})
+            form.shape, form.opening = shape, opening
+            return form, form.fold()
+
+        shapes = ("pocket", "sleeve", "pinwheel", "crossing", "moth", "lotus", "fan")
+        open_faces = {shape: folded(shape)[1].faces for shape in shapes}
+        self.assertEqual(len({str(faces) for faces in open_faces.values()}), len(shapes))
+        for shape in ("moth", "lotus", "fan"):
+            form, model = folded(shape)
+            # The leaves still find all four seams and every tag its wing.
+            self.assertEqual(set(form.seams), set(SIDES))
+            self.assertTrue(set(SIDES) <= set(model.marks))
+            self.assertTrue(all(abs(n) < 2000 for *_, points in model.faces for pt in points for n in pt))
+            # Closed, a new shape keeps the common pocket's four corners.
+            closed, rest = folded(shape, 0.0), folded("sleeve", 0.0)
+            self.assertEqual(closed[0].seams, rest[0].seams)
+
+            def drawn(model):
+                # Faces with any area. A facet folded to a line or a point shows nothing.
+                def area(points):
+                    total = [0.0, 0.0, 0.0]
+                    for (ax, ay, az), (bx, by, bz) in zip(points, points[1:] + points[:1]):
+                        total[0] += (ay - by) * (az + bz)
+                        total[1] += (az - bz) * (ax + bx)
+                        total[2] += (ax - bx) * (ay + by)
+                    return sum(n * n for n in total)
+
+                return [face for face in model.faces if area(list(face[3])) > 1e-9]
+
+            self.assertEqual(drawn(closed[1]), drawn(rest[1]))
+            # Nothing reaches past the frame at the widest settings, from any quarter turn.
+            wide = {v.id: v.high for v in VALUES if v.id in ("final-width", "source-spread", "placement", "widening")}
+            reach = max(abs(n) for *_, points in folded(shape, **wide)[1].faces for pt in points for n in pt[:2])
+            self.assertLessEqual(reach, 301 * SPAN[shape])
+        # The antennae stay on the head when the source spread narrows it.
+        form, model = folded("moth", **{"source-spread": 0})
+        head = [pt for name, _, _, points in model.faces[:8] if name == "room" for pt in points]
+        feelers = [points for name, _, shade, points in model.faces if name == "room" and shade == 0.2 and len(points) == 3]
+        self.assertEqual(len(feelers), 2)
+        for points in feelers:
+            self.assertIn(points[0], head)
+
+        def span(shape, name, width):
+            return max(abs(pt[0]) for side, _, _, points in folded(shape, **{"final-width": width})[1].faces
+                       if side == name for pt in points)
+
+        # The moth's wingspan and the fan's spread are the stereo width.
+        self.assertGreater(span("moth", "mix", 180), span("moth", "mix", 60))
+        self.assertGreater(span("fan", "room", 180), span("fan", "room", 60))
 
     def test_dots_hold_still_while_paper_moves(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")

@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt, QPoint, QPointF, QVariantAnimation, QEasingCurve,
 from PySide6.QtGui import QColor, QPainter, QPolygonF, QPen, QLinearGradient, QPainterPath
 from PySide6.QtWidgets import QWidget
 from ..values import VALUES, BY_ID, linked_room
-from .form import Form
+from .form import Form, SPAN
 from .pencil import retrace, stock, screenprint
 from .amplify import Rise
 from .geometry import Camera, lerp, nearest_on_curve
@@ -23,7 +23,7 @@ def tint(a, b, t):
 
 class Stage(QWidget):
     styles = {
-        "shape": ["pocket", "sleeve", "pinwheel", "crossing"],
+        "shape": ["pocket", "sleeve", "pinwheel", "crossing", "moth", "lotus", "fan"],
         "wave": ["rings", "spiral", "ruled", "halftone"],
         # Whether the world behind a screenprint stays put or moves on its own.
         "dots": ["held", "drifting"],
@@ -183,7 +183,10 @@ class Stage(QWidget):
         # Hold scale while dragging. Account for tall projected walls and the diagonal in orbit.
         padding = 1 + 0.30 * abs(sin(radians(2 * self.yaw))) + 0.20 * (1 - sin(radians(self.pitch)))
         self.camera.scale = max(
-            0.1, self.zoom * min(self.width(), self.height()) / (602 * (1 + (padding - 1) * self.opening))
+            0.1,
+            self.zoom
+            * min(self.width(), self.height())
+            / (602 * (1 + (padding * SPAN.get(self.look["shape"], 1) - 1) * self.opening)),
         )
         self.camera.cx = self.width() / 2
         self.camera.cy = self.height() / 2
