@@ -1,0 +1,63 @@
+{
+  "rate": 44100,
+  "leftBiasedImpulse": {
+    "narrow": {
+      "firstReflectionMs": 8.753,
+      "directLR": [
+        0.3556230664253235,
+        0.17119018733501434
+      ]
+    },
+    "wide": {
+      "firstReflectionMs": 17.234,
+      "directLR": [
+        0.3556230664253235,
+        0.17119018733501434
+      ]
+    }
+  },
+  "stereoTones": {
+    "70": {
+      "addedRmsOff": 0.027540935625478352,
+      "addedRms200Hz": 0.0030051740040517782,
+      "changeDb": -19.242
+    },
+    "800": {
+      "addedRmsOff": 0.027844914468735087,
+      "addedRms200Hz": 0.026212538834386335,
+      "changeDb": -0.525
+    },
+    "3000": {
+      "addedRmsOff": 0.021234233511019912,
+      "addedRms200Hz": 0.02114307581531972,
+      "changeDb": -0.037
+    }
+  },
+  "liveRoute": {
+    "quit": {
+      "physicalSink": "alsa_output.usb-Apple__Inc._USB-C_to_3.5mm_Headphone_Jack_Adapter_DWH519601MG2FN3A5-00.iec958-stereo",
+      "initialSink": "easyeffects_sink",
+      "restoredSink": "easyeffects_sink",
+      "recovered": true,
+      "playerRestart": null,
+      "workerFailure": false
+    },
+    "failure": {
+      "physicalSink": "alsa_output.usb-Apple__Inc._USB-C_to_3.5mm_Headphone_Jack_Adapter_DWH519601MG2FN3A5-00.iec958-stereo",
+      "initialSink": "easyeffects_sink",
+      "restoredSink": "easyeffects_sink",
+      "recovered": true,
+      "playerRestart": null,
+      "workerFailure": true
+    },
+    "restart": {
+      "physicalSink": "alsa_output.usb-Apple__Inc._USB-C_to_3.5mm_Headphone_Jack_Adapter_DWH519601MG2FN3A5-00.iec958-stereo",
+      "initialSink": "easyeffects_sink",
+      "restoredSink": "easyeffects_sink",
+      "recovered": true,
+      "playerRestart": true,
+      "workerFailure": false
+    }
+  },
+  "earlierRouteObservation": "Two earlier attempts timed out waiting for the selected player to attach with Easy Effects active. All three checks passed on the final run. Output was silent."
+}

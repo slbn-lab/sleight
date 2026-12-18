@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sleight · counterpoint</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+main{width:min(100%,1080px,max(820px,calc(170vh - 340px)));margin:auto;padding:16px 24px}
+header,footer,nav,.row,label,.parts{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:italic 32px Georgia;margin:0}
+small,footer{font-size:13px;color:var(--quiet)}
+select{appearance:auto;background:var(--bg);color:var(--ink);border:none;font:inherit;cursor:pointer;margin-left:12px;padding:7px 0}select:focus-visible{outline:none;font-weight:bold;color:var(--dry)}button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:none;padding:9px 0}
+button:hover,button[aria-pressed=true],output{color:var(--wet)}
+button:focus-visible,input:focus-visible{outline:none;color:var(--dry);font-weight:800;font-style:italic}
+#listen{width:86px;text-align:left;font-weight:650;color:var(--dry)}
+.parts button[aria-pressed=true]{font-weight:700;font-style:italic}
+.parts button[data-part]{min-width:52px}
+.parts button:disabled{color:var(--quiet);opacity:.6;cursor:default}
+nav{margin:12px 0 0;gap:0}
+nav button{flex:1;white-space:nowrap;color:var(--quiet);font-size:14px}
+nav button[aria-pressed=true],#mapOnly[aria-pressed=true]{font-weight:700;font-style:italic}
+nav b{margin-right:6px;font:italic 18px Georgia}
+section{background:var(--field)}
+.key{display:flex;justify-content:space-between;padding-right:16px;align-items:center}
+canvas{width:100%;aspect-ratio:920/540;display:block;touch-action:none}
+.legend{display:flex;gap:15px;font-size:13px;padding:4px 8px;color:var(--fink)}
+.legend span:before{content:"";display:inline-block;width:16px;border-top:3px solid var(--dry);margin:0 6px 3px 0}
+.legend span+span:before{border-color:var(--effect);border-top-style:double}
+.row{gap:26px}
+label{flex:1;flex-wrap:wrap;gap:4px;margin:14px 0}
+output{font-variant-numeric:tabular-nums}
+input{margin:0;width:100%;accent-color:var(--wet);height:22px;cursor:pointer}
+input{appearance:none;background:transparent;--light:0;--lit:var(--wet);outline:none}
+input::-webkit-slider-runnable-track{
+  height:calc(2px + .6px * var(--light));
+  background:linear-gradient(to right,var(--lit) var(--pos),#8885 var(--pos))
+}
+input::-webkit-slider-thumb{
+  appearance:none;width:11px;height:11px;margin-top:-4.5px;border-radius:50%;
+  background:var(--lit);transform:scale(calc(1 + .19 * var(--light)))
+}
+input:focus-visible{--lit:var(--dry);--light:1}
+#focusRow input{--light:inherit}
+#focusRow.lit,#focusRow.lit output{font-weight:700;color:var(--dry)}
+#focusRow.lit input{--lit:var(--dry)}
+label:focus-within{font-style:italic}
+footer{padding:10px 0;flex-wrap:wrap}
+#compare{display:flex;gap:18px}
+#compare button[aria-pressed=true]{font-weight:700;font-style:italic}
+@media(max-width:925px){
+nav button span{display:none}nav button[aria-pressed=true] span{display:inline}
+nav button[aria-pressed=true]{padding:0 8px}
+main{padding:10px}nav{margin-top:4px}.row{gap:12px}#compare{gap:8px}
+}
+@media(max-width:640px){
+header{flex-wrap:wrap;gap:0}.parts{order:3;width:100%;gap:0}.parts button[data-part]{min-width:0}
+#listen{width:auto}
+.row{flex-wrap:wrap;gap:0 14px}#compare{width:100%;gap:18px}header small{font-size:11px}
+.key{font-size:12px;padding-right:4px}.legend{font-size:11px;gap:6px;padding:0}select{margin-left:2px}.key{flex-wrap:wrap}.legend span:before{width:9px;margin-right:3px}footer{gap:6px}label{margin:4px 0 10px;font-size:13px}
+footer span{order:1;width:100%;text-align:center}
+nav b{margin-right:3px}nav button{font-size:12px}
+}
+</style>
+<main>
+<header><h1>sleight</h1><div class="parts"><button id="listen">hear loop</button>
+<button data-part="all">all</button><button data-part="bass">bass</button>
+<button data-part="melody">melody</button><button data-part="ticks">ticks</button></div><button id="motion">pause</button></header>
+<nav aria-label="Map finish"></nav>
+<section>
+<div class="key"><div class="legend"><span>source</span><span id="wetKey">sleight</span></div><div><select id="shape" aria-label="shape"></select><select id="colour" aria-label="colourway"></select></div></div>
+<canvas width="920" height="540" aria-label="Sound field. Drag the triangle to place it. Drag up or scroll on the crescent to adjust focus."></canvas>
+
+</section>
+<div class="row">
+<div id="compare"><button id="original">original</button><button id="processed">sleight</button></div>
+<label id="focusRow" style="--light:0">focus <output for="focus"></output><input type="range" id="focus" value="66"></label>
+<label>breadth <output for="breadth"></output><input type="range" id="breadth" value="74"></label>
+<label>room <output for="room"></output><input type="range" id="room" value="58"></label>
+</div>
+<footer><button id="series">earlier</button><button id="mapOnly" aria-pressed="false">map only</button><span>drag the triangle · roll on the crescent</span><button id="reset">reset</button></footer>
+</main>
+<script>
+'use strict'
+const $=s=>document.querySelector(s)
+const canvas=$('canvas')
+const c=canvas.getContext('2d')
+const {PI,sin,cos,abs,sqrt,hypot}=Math, tau=2*PI
+const clamp=x=>Math.max(0,Math.min(1,x))
+const styles=['plain paper','cut paper','watercolour','satin','two inks','vellum',
+  'pencil','hairline','nib','drafting','retraced','engraved','porcelain','graphite']
+const reference=styles.indexOf('pencil')
+const referenceTime=1.78
+let earlier=false
+let mapOnly=false
+$('#mapOnly').onclick=()=>{
+  mapOnly=!mapOnly
+  $('#mapOnly').setAttribute('aria-pressed',mapOnly)
+  $('#mapOnly').textContent=mapOnly?'show lines':'map only'
+  $('.legend').style.visibility=mapOnly?'hidden':'visible'
+  dirty=true
+}
+// Embedded from Folds.js and Theme.qml for the offline trial.
+
+
+// Four folded soundmaps traced from the black sesame studies of 13 December
+// 2026. Units are the study's 800 by 540 field at the perspective view with
+// breadth 50% and room 100%. A line is one point, a curve is two controls
+// and a point. A point is [x, y] or [x, y, restX, restY]. Lowering room
+// carries it toward the rest position on the rim its fold turns from.
+// Each fold is drawn twice, the second time turned half way round.
+// reach is how far a source at 6 m sits from the listener, as a share of the
+// round floor's radius. It keeps the whole source mark on the sheet at its narrowest breadth.
+const halfWidth = 392 * .92
+const halfHeight = 197.2
+
+const forms = {
+    // Two broad planes wrap the long edges. Each end is tucked under.
+    "sleeve": {
+        reach: 0.68,
+        floor: [[-354,72],[-275,-98],[[-245,-166],[-212,-175],[-141,-182]],[249,-182],
+                [354,-72],[275,98],[[245,166],[212,175],[141,182]],[-249,182]],
+        folds: [
+            {ink: "mid", path: [[-354,72],[-275,-98],[[-243,-173],[-194,-182],[-141,-182]],
+                                [68,-182,-141,-182],[-190,-91,-240,-150]]},
+            {ink: "soft", path: [[-354,72],[-275,-98],[[-242,-173],[-194,-182],[-141,-182]],[-118,-182,-141,-182],
+                                 [[-240,-135,-262,-190],[-288,-12,-282,-82],[-354,72]]]},
+            {ink: "fold", path: [[-249,182],[-354,72],[-190,-91,-301,127]]}
+        ]
+    },
+    // One shallow plane lies along each long edge and opens at the far end.
+    "pocket": {
+        reach: 0.71,
+        floor: [[-371,4],[-142,-175],[215,-130],[371,-4],[142,175],[-215,130]],
+        folds: [
+            {ink: "mauve", path: [[-371,4],[[-286,-115],[-221,-172],[-142,-175]],[215,-130],
+                                  [[-72,-162,-20,-170],[-214,-53,-300,-150],[-371,4]]]},
+            {ink: "soft", path: [[-371,4],[[-245,-56,-286,-115],[-181,-136,-221,-172],[-142,-175]],
+                                 [[-286,-103,-221,-172],[-332,-47,-286,-115],[-371,4]]]},
+            {ink: "shadow", path: [[-142,-175],[[51,-227,-23,-160],[148,-175,96,-145],[215,-130]]]},
+            {ink: "fold", path: [[-371,4],[-215,130],[-286,-25,-293,67]]}
+        ]
+    },
+    // Four folds turn the same way around an open diamond.
+    "pinwheel": {
+        reach: 0.71,
+        floor: [[-350,-19],[[-313,-122],[-88,-199],[28,-199]],[[188,-176],[311,-84],[350,19]],
+                [[313,122],[88,199],[-28,199]],[[-188,176],[-311,84],[-350,-19]]],
+        folds: [
+            {ink: "mid", path: [[-350,-19],[[-310,-122],[-88,-199],[28,-199]],[-90,-113,-143,-165],
+                                [[-269,-95,-254,-116],[-310,-33,-328,-55],[-350,-19]]]},
+            {ink: "soft", path: [[-350,-19],[[-270,-116,-307,-124],[-135,-157,-120,-187],[28,-199]],
+                                 [[-120,-187],[-307,-124],[-350,-19]]]},
+            {ink: "rose", path: [[28,-199],[[188,-176],[311,-84],[350,19]],[236,-24,327,-26],
+                                 [[214,-106,266,-96],[100,-170,141,-170],[28,-199]]]},
+            {ink: "shadow", path: [[350,19],[[283,113,320,75],[142,157,290,100],[90,113,254,116]],
+                                   [236,-24,327,-26]]}
+        ]
+    },
+    // Two long folds lean across each other from opposite corners.
+    "crossing": {
+        reach: 0.745,
+        floor: [[-373,18],[[-257,-62],[-228,-145],[-61,-183]],[0,-157],[96,-192],
+                [[222,-158],[313,-61],[373,-18]],[[257,62],[228,145],[61,183]],[0,157],[-96,192],
+                [[-222,158],[-313,61],[-373,18]]],
+        folds: [
+            {ink: "rose", path: [[-373,18],[[-288,-130],[-208,-198],[-61,-183]],[0,-157],
+                                 [[-170,-138,-150,-185],[-239,-35,-290,-110],[-373,18]]]},
+            {ink: "soft", path: [[-373,18],[[-300,-75,-290,-118],[-161,-125,-150,-188],[0,-157]],
+                                 [[-154,-155,-150,-190],[-320,-64,-290,-125],[-373,18]]]},
+            {ink: "mid", path: [[-373,18],[[-320,83],[-249,130],[-173,157]],[-247,-25,-286,88]]}
+        ]
+    }
+}
+const names = Object.keys(forms)
+
+// The third coordinate is zero on the rim, where paper can stand.
+function place(p, room) {
+    if (p.length < 4) return [p[0], p[1], 0]
+    const dx = p[0]-p[2], dy = p[1]-p[3]
+    return [p[2]+dx*room, p[3]+dy*room, dx || dy ? 1 : 0]
+}
+
+function trace(path, room, turn) {
+    const out = []
+    let last
+    for (const part of path) {
+        if (!Array.isArray(part[0])) {
+            last = place(part, room)
+            out.push(last)
+            continue
+        }
+        const a = place(part[0], room), b = place(part[1], room), end = place(part[2], room)
+        for (let i = 1; i <= 14; ++i) {
+            const t = i/14, s = 1-t
+            const w = [s*s*s, 3*s*s*t, 3*s*t*t, t*t*t]
+            out.push([0, 1, 2].map(n => w[0]*last[n]+w[1]*a[n]+w[2]*b[n]+w[3]*end[n]))
+        }
+        last = end
+    }
+    // One winding lets every fold join the same clip.
+    let area = 0
+    for (let i = 0; i < out.length; ++i) {
+        const p = out[i], q = out[(i+1) % out.length]
+        area += p[0]*q[1]-q[0]*p[1]
+    }
+    if (area < 0) out.reverse()
+    return out.map(p => [turn*p[0], turn*p[1], p[2]])
+}
+
+// The floor comes first, then the folds in the order the study painted them.
+// Floor ink under every fully opened fold keeps one silhouette at any room.
+function outline(name, room) {
+    const form = forms[name]
+    if (!form) return []
+    const planes = [{ink: "floor", points: trace(form.floor, 1, 1)}]
+    for (const turn of [1, -1])
+        for (const fold of form.folds)
+            planes.push({ink: "floor", points: trace(fold.path, 1, turn)})
+    for (const turn of [1, -1])
+        for (const fold of form.folds)
+            planes.push({ink: fold.ink, points: trace(fold.path, room, turn)})
+    return planes
+}
+
+const palettes={
+        "seasalt": ['#13171b', '#dedfdc', '#a6acae', '#f0efea', '#536877', '#708391', '#9ab5bd'],
+        "ribbon compote": ['#1b151c', '#e1d5d9', '#b6a3ae', '#f6e7e8', '#725970', '#94788e', '#c6acae'],
+        "black cherry": ['#110e18', '#f1dfea', '#a2adc9', '#9aafcb', '#422033', '#96475e', '#ffc074'],
+        "night honey": ['#101329', '#ece6fd', '#c8bdeb', '#ffc765', '#4a2844', '#734965', '#ff9c46'],
+        "lime pickle": ['#282519', '#e8eac8', '#d0c79e', '#cce678', '#40301f', '#6c8d48', '#f79986'],
+        "copper kettle": ['#0b1622', '#e3eaf3', '#a3b9d9', '#e99c69', '#352639', '#72535d', '#9cbbef'],
+        "mustard seed": ['#361f10', '#fff0c8', '#e6c893', '#f8cc4e', '#492637', '#9c7632', '#9dcfff'],
+        "paprika": ['#180c13', '#ffe4bb', '#f6b89a', '#f9895f', '#450f19', '#aa633c', '#a5cdff'],
+        "mint chocolate": ['#311c24', '#f7dcc9', '#c8b5b1', '#aeeac2', '#57332e', '#876252', '#ffa483'],
+        "blue corn": ['#232e47', '#ffe6bf', '#c4cbf1', '#9cb9e9', '#182543', '#8e7f62', '#ffa36c'],
+        "beetroot": ['#200720', '#fdd5ed', '#e3a2d1', '#e996b6', '#46102c', '#9c4a7c', '#c0fa5b'],
+        "ube": ['#241728', '#f7dfff', '#d9b6d0', '#b3acd1', '#352044', '#7868b2', '#f3bf77'],
+        "black sesame": ['#060709', '#e5e2d6', '#bdbbb1', '#fffdf0', '#45413d', '#66635a', '#ff6046']
+    }
+let index,bg,dry,wet,dark,ink,paper,base,accent
+let onSource=false,pressure=0
+const shape=$('#shape'),colour=$('#colour')
+for(const name of [...names,'round'])shape.add(new Option(name,name))
+for(const name of Object.keys(palettes))colour.add(new Option(name,name))
+shape.value='pocket';colour.value='seasalt'
+shape.onchange=colour.onchange=()=>choose(index)
+function mix(a,b,t){
+  return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('')
+}
+let time=referenceTime, x=582, y=186, f,b,r, wetOn=true, drag=null, dirty=true
+const focusRow=$('#focusRow'), focusSlider=$('#focus')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let onMoon=false, onRow=false, sliding=false, keyboard=false, emphasis=0, lastEdit=0
+let paused=true
+// Embedded from src/sleight/qml/listener-moon.png for offline viewing.
+const moon=new Image(), mask=document.createElement('canvas')
+mask.width=100; mask.height=90
+moon.onload=()=>dirty=true
+moon.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABaCAYAAABOkvOJAAAK5klEQVR4nO2d+29cRxXHz921d9eP9SNx7DQ0JDxCVR7iJ8RP/LsgISEhXkKg8lBVKKCKliKgJaG0NCRx3ThunNi79nrRDZ+v9c2wfsf2lMyRrnZ9d3buzPme8z1nzswm1XA4jCL5SOO8B1DkaSmAZCYFkMykAJKZFEAykwJIZlIAyUwKIJlJASQzKYBkJgWQzKQAkpkUQDKTAkhmUgDJTAogmUkBJDMpgGQmBZDMpACSmRRAMpMCSGZSAMlMCiCZSQEkMymAZCYFkMykAJKZFEAykwJIZlIAyUwKIJlJASQzKYBkJgWQzKQAkpkUQDKTAkhmUgDJTAog5yvjEfGFiLikGwWQ85MqIj4TEfO8fyJj5zig51WqiKj/+YyZiPhsRDQjYmsvD9lFqsipy5WIuBAROxHxeBQgExHxxYiYLMCcundMR8RVXh9GRG8UIDV9tQGk/Is0pyNDQLkREUvQ1bo38BiyERGPiPh1w2XroAB0cpkgq3oxIr4cERfR92AvQBoEmjryfyUi/hURb0TEdgHlxLIEENJvHT86gDG1FyATpGAv4CUvRcTliPgFPFc85XhSe8Xn0esFPGMOfa7DRiMBaYJaHUNmQbP+YisifhgRm8cc0PMqFVQvI38BvXbxij7Z1Yf+JQ/qW/zdBNVJAPlqRHwzRbLIvkD48uEKjDMDGF2MvDbwP0XER96+kQT1NWKGOp4E4a9FxMt2Px1AkdjVw9Cuq5RGxDjThIY6dvwzIt5OFeeUVQPxfkR8yeipToMX8J5NXOwfSR8lA/uvKCOdQvFLpLcvYtRd7tfyICLeHBWb09LJHZBbMgqboV0Fbb0eEX9jMdPkIdukcM+TVKbIDnpagp5mCd7z3JuDbcYAo44bt0Z1OpY8oHalv1BjUUfjoHsNj+nCi7cAYRZOvM+D6lLA8wDEEN0oRlwii5pCb11e5zHacRjmk4h4j9f/YZhRxcUHeMp1QBkCRJP2U6BfA/QBbhdYSAPaG/4fe8MQXcxiuIsofx4dKF7omsZgt4nTdRD/N8Zf7QeIPuhj7RsgOmtgtAhKXazhMp2v0vZzxJq7gLODO88C3G4R7VMUoP1VFL7E3C9Y4qOUdhYQunzWQQ/rGPtddDZSUg8RYsvQ0bYFqzavHUCZMotYBsQHtBGoFbGoizXdY0D157lnSRJR9jgJzkUUftHS2Blbv01aNtVGx48xyHr+N9FNjGKSvfZDHsJxm6Cr3HocbxnwXpdAmmZw9fs/mmvehk+vYU0ruG4/s5igv2VoHQvI48xv2rKmSZvvJK/SRYtrwDzXoPi3TacHAqIGa9SyXjLaqnDZMQY3BjhNy8CmLJjV3PoOWZueJRdu09ftQyQBVTK2g9qlMtyjTUpHU3iALilYilM6O2dgSfFt/tZ7gdGEaR7DHm9h6HuWoUZ5SIWS3iSwX7IsQbSlmCJQ5D2ymD6AKBdfo+2EJQkV9+4Rr4bW106ywNpP+ali95O0TQsDumpZ5QWUO47RbFkR8BJgdWzuDWMKB0OBXMH8FhnsvjIKEMWMGtEf2UPa9t4HImBaANJHoT0mNwsgfaM+pYMLAPcAeqzoZ4xxbDGZdV77IxTr42jZ4qvHODZtzTRhipw3ABYtOxL3j/M8lchnqEddtPGJepojdFTZYrqOm785TOV8rxgiUGqu/x4T+hbt5aqyZlGYMrBtBjpgklMEsXU+22JyC2QqHwPIBp/Jg9q830Qx69Zmx+hTWZwvXvX8DUtMlLJLYeJ7D8SqM7UMVJXJtdib4Tmap57plNUwQ1oBjHcOUzHf75CDg/J9e7gAmRwR4DtMQtYzydVF8Q+ZiAqYAya5ytUzi29Z6vzYaG2YeIXaiMb6tumjOTQZR4vvyaDatnHkgbhNny3mpHVHl3YNnjFMjFJJT59YcZfk5pfWdl856NSJ09evsTBZpVvEdgKMeNcn2IG6egkgWjxNo3inFsWTPp4iWvOiqADRGBSnhgaAxuFKE8Xp1dvK+6UDUaECvSjL1yfqs4++6qTorxHxE1sCHBjnDnMMSJ3UKeyfsRQNSpPomFIUzBRLXAGqe2kyCngCbZ1nCewm7QaA3KPfod1XfztGZ3qeg6H45Sm8PERe4vFRl+aYxlDXjbxwgGfchKJeAZRDb+4d5VzWFpnCAopVOWXRAJIF7pjn9BhoBw9zq+8nQbSVUJoyHXG2YpAu3ROfh9GXDEWeJhD1ubI+xRBRoD6T1bdGpPnyIKfQIbT7d9Lb31KIPRRVHQcQecnvjbZkKRdt8r5W0eRFZwJRHiQqcjpZt0qzxwr3CC22euYVSpVlrQJYc5RHCiwF+e6I7LGRzEMeJ7p02tRz1/GMn0fEq7zvHXXr+6iAVCzmXkERspoBaWQnCcqyQllIfT/sHFKq9HG+p7KNFOSKUBalZ4saZbVqK6rSMwSKLNyfm/6tPgSEe4XGIUPbYbw1AD+IiO/iKZIjFVqPCogs8D6WoOAtK5mx/H3bMjFRVWVW44rwaxwQNy0N9izK44PimIxlLLFubycwwzIkGYUrLo01DorfV8xahTl+FhHfJpNUonFkOc7ZXoHyiEHo3pAjLtP0KyVqY0auK6X7OsYtcAwKGQCKFoSaoOhIqaeMQspMsygFbKcYxSD3NM+sqhGgyjOC7z4irb3Ncanv2A7gsfeEjnvYWqDUA3vN8vaBna7QIeLtEadb0hOTTiMt87pJW4MoOVAfHqPkkd6nkgglHLJaxaexfcowTrsCWJ8rra1rdO+SRf2UNPfER6VOcvo9XaOo1LFJbWg+qfM4baSlD6eZbRSvAK4aWc+ACbNCpxH10U4Ctp7pKbFXXJUUxB4FVBnfBnR9kzm/Tn3q0OuMg+SkP0cQKB8TU1TZXAeURVs5TyXrAYnTxFiSSYnr5X09+lY1wLOqsFRXFQLP/JSluXdI1L9KMmm6PWBRu8yOaF25+DHGqLE/k13S6hn9T58aUK3wr0fEN+zExaIV8uZR1KgfCg15lbVqweefK91VXHHrbth6xtcw6bPSvQ+vFstLdE9xTAcTapr6FQcHN46wNXBoeVY/2JGl1kr6AxNYYxPqsl2PrAIsb3GpLJY4tandjtXRFJTdU2T9aVxIMyf16f3LQ7YM9FW8/z3iRU1RvzvN887PykOe6pOBLnDq8Qqecp3XBfYVtBPnAb1h/bjlSpF+z70jjUneh39f4/NVdljysUHp4xNS2RWOPL1B8L6TzDE+DYA86dfK6AvEkxuc4tPv6nRSYy6puE7ucWx1VAnCgYk96Cn9rqeuKtELiHt4xB22W99io64G5kzktAB50rcppAllvcyvtGbsx0GX2K3rEvhn7TSH6Ce1cFdyWnXVZ5J0gtq00u9hVgDhQwB5n8LgzeR0yKl5xVkBsvuMZN/6BmuVQOEz1MKW7FDZIgDq9L1SWae2dAGWAqPPBZI2unQCZA1PWGEN8S5B+2aSPanvM5GzAGT3WVZLuo7Slb62AOaCZWNLADdn+ykzvHqQV+VYYG0nK/kBntAHiGVA+QiP+IA4cccO/fl4z1TOEpBIyifXUPYy2UzLVtcCZIkYpKOZU1YqVzYkpYftAmpPv4FnrOIRK6xj7lHyEGX1z8sjzhuQp55NvNBOYCod8xglAH6AQeuULatZid688Heftiv8rX16l3MHIgdAUqns/ahBVUkZQ6JVeNuOIOmEy8Y+hb5sQMgVkCLl3zrJT8o/PpOZFEAykwJIZlIAibzkPyhwQbPJy2ewAAAAAElFTkSuQmCC'
+function tint(color=dark){
+  const m=mask.getContext('2d')
+  m.clearRect(0,0,100,90)
+  m.globalCompositeOperation='source-over'
+  m.drawImage(moon,0,0)
+  m.globalCompositeOperation='source-in'
+  m.fillStyle=color
+  m.fillRect(0,0,100,90)
+}
+const buttons=styles.map((name,i)=>{
+  const el=document.createElement('button')
+  el.innerHTML='<b>'+String.fromCharCode(65+i)+'</b><span>'+name+'</span>'
+  el.title=name
+  el.setAttribute('aria-label',String.fromCharCode(65+i)+' '+name)
+  el.onclick=()=>choose(i)
+  $('nav').append(el)
+  return el
+})
+$('#series').onclick=()=>{
+  earlier=!earlier
+  choose(reference)
+}
+function choose(i){
+  if(i!==reference)earlier=i<reference
+  $('#series').textContent=earlier?'pencil studies':'earlier'
+  buttons.forEach((el,j)=>el.hidden=earlier ? j>reference : j<reference)
+  index=i
+  const [page,text,quiet,selected,stock,fold,highlight]=palettes[colour.value]
+  const wall=mix(fold,selected,.43)
+  bg=page;ink=text;accent=highlight
+  dark=mix('#030109',page,.67)
+  base=mix(text,selected,.29)
+  dry=mix(highlight,'#670702',.56)
+  wet=mix(selected,stock,.64)
+  paper={soft:mix(selected,wall,.4),mauve:mix(wall,stock,.25),rose:mix(fold,wall,.52),
+         mid:mix(wall,stock,.56),fold,shadow:mix(fold,stock,.52)}
+  for(const [key,value] of Object.entries({bg,ink,quiet,dry:accent,effect:selected,wet:selected,fink:ink}))
+    document.body.style.setProperty('--'+key,value)
+  $('.legend').style.setProperty('--dry',mix(dry,accent,.82))
+  $('.legend').style.setProperty('--effect',mix(wet,selected,.8))
+  buttons.forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
+  dirty=true
+}
+
+// Same six-second score as src/sleight/example.py. Keep the parts separate
+// so the ear and eye can isolate one instrument without restarting the loop.
+const notes=[220,261.63,293.66,246.94]
+const parts=['bass','melody','ticks']
+let solo='all',audio,origin=0,audible=false
+const enabled=part=>solo==='all'||solo===part
+function score(ctx){
+  const rate=44100, count=rate*6
+  const buffers=parts.map(()=>ctx.createBuffer(1,count,rate))
+  const [bass,voice,tick]=buffers.map(buffer=>buffer.getChannelData(0))
+  let phase=0,seed=71
+  for(let i=0;i<count;i++){
+    const t=i/rate,beat=t%.5
+    bass[i]=.21*sin(tau*65*t)*Math.exp(-3*beat)+
+      .22*sin(tau*(47*beat+1.8*(1-Math.exp(-32*beat))))*Math.exp(-20*beat)
+    phase+=tau*notes[Math.floor(t/.75)%4]/rate
+    voice[i]=(.13*sin(phase)+.06*sin(3*phase)+.035*sin(5*phase))*sin(PI*(t%.75)/.75)**2
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0
+    tick[i]=.087*(seed/2147483648-1)*Math.exp(-65*(t%.25))
+    const seam=clamp((count-1-i)/132)
+    bass[i]*=seam;tick[i]*=seam
+  }
+  return buffers
+}
+function soundGraph(ctx){
+  const sum=ctx.createGain(),level=ctx.createGain(),direct=ctx.createStereoPanner()
+  level.gain.value=0
+  level.connect(ctx.destination)
+  sum.connect(direct).connect(level)
+  // A small stereo return for the sketch, without feedback.
+  const echoes=[-1,1].map(sign=>{
+    const delay=ctx.createDelay(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
+    delay.delayTime.value=sign===-1 ? .128:.184
+    sum.connect(delay).connect(gain).connect(pan).connect(level)
+    return {sign,gain,pan}
+  })
+  const stems=score(ctx).map(buffer=>{
+    const gain=ctx.createGain()
+    gain.connect(sum)
+    return {gain,buffer}
+  })
+  return {ctx,stems,level,direct,echoes}
+}
+function mixSound(){
+  if(!audio)return
+  const {ctx,level,stems,direct,echoes}=audio
+  const set=(param,value)=>param.setTargetAtTime(value,ctx.currentTime,.012)
+  set(level.gain,audible&&!paused&&!document.hidden ? .47:0)
+  stems.forEach(({gain},i)=>set(gain.gain,enabled(parts[i])?1:0))
+  set(direct.pan,wetOn?(x-460)/300:0)
+  for(const {sign,gain,pan} of echoes){
+    set(gain.gain,wetOn ? .31*r:0)
+    set(pan.pan,sign*b)
+  }
+}
+function restartSound(){
+  if(!audio)return
+  const {ctx,stems}=audio
+  const start=ctx.currentTime+.012
+  origin=start-time
+  for(const stem of stems){
+    if(stem.player)stem.player.stop(start)
+    const source=ctx.createBufferSource()
+    source.buffer=stem.buffer;source.loop=true;source.connect(stem.gain)
+    source.start(start,time)
+    stem.player=source
+  }
+}
+function phaseTime(){
+  const ctx=audio.ctx, stamp=ctx.getOutputTimestamp?.()
+  const clock=stamp?.performanceTime && stamp.contextTime>0 ? stamp.contextTime+Math.min(.05,(performance.now()-stamp.performanceTime)/1000)
+    : ctx.currentTime-(ctx.outputLatency||0)
+  return (Math.max(clock,origin)-origin)%6
+}
+$('#listen').onclick=async()=>{
+  if(!audio)audio=soundGraph(new AudioContext())
+  if(!audible){
+    await audio.ctx.resume()
+    audible=true;paused=false;restartSound()
+  }else audible=false
+  sync()
+}
+for(const button of document.querySelectorAll('[data-part]')){
+  button.onclick=()=>{
+    solo=button.dataset.part
+    sync()
+  }
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&audible&&!paused)restartSound()
+  mixSound()
+})
+
+function sync(){
+  $('#listen').textContent=audible?'mute':'hear loop'
+  $('#listen').setAttribute('aria-pressed',audible)
+  for(const button of document.querySelectorAll('[data-part]'))
+    button.setAttribute('aria-pressed',solo===button.dataset.part)
+  for(const el of document.querySelectorAll('input')){
+    el.previousElementSibling.value=el.value+'%'
+    el.style.setProperty('--pos',el.value+'%')
+  }
+  f=$('#focus').value/100
+  b=$('#breadth').value/100
+  r=$('#room').value/100*b
+  mixSound()
+  $('#motion').textContent=paused?'play':'pause'
+  $('#original').setAttribute('aria-pressed',!wetOn)
+  $('#processed').setAttribute('aria-pressed',wetOn)
+  $('#wetKey').hidden=!wetOn
+  dirty=true
+}
+for(const el of document.querySelectorAll('input'))el.oninput=()=>{if(el.id==='focus')showFocus();wetOn=true;sync()}
+$('#original').onclick=()=>{wetOn=false;sync()}
+$('#processed').onclick=()=>{wetOn=true;sync()}
+$('#motion').onclick=()=>{paused=!paused;if(audible&&!paused)restartSound();sync()}
+$('#reset').onclick=()=>{
+  x=582;y=186;time=referenceTime;wetOn=true;solo='all'
+  if(mapOnly)$('#mapOnly').click()
+  if(audible)restartSound()
+  for(const el of document.querySelectorAll('input'))el.value=el.defaultValue
+  sync()
+}
+function locationInField(e){
+  const rect=canvas.getBoundingClientRect()
+  return [(e.clientX-rect.left)*920/rect.width,(e.clientY-rect.top)*540/rect.height]
+}
+function target(X,Y){
+  const fromSource=hypot(X-x,Y-y),fromMoon=hypot(X-460,Y-270)
+  if(fromSource<42 && fromSource<fromMoon)return 'source'
+  if(fromMoon<46)return 'focus'
+}
+canvas.onpointerdown=e=>{
+  const [X,Y]=locationInField(e), kind=target(X,Y)
+  if(!kind)return
+  canvas.setPointerCapture(e.pointerId)
+  drag={kind,X,Y,x,y,f}
+  onMoon=kind==='focus';onSource=kind==='source'
+}
+canvas.onpointermove=e=>{
+  const [X,Y]=locationInField(e)
+  onMoon=e.pointerType!=='touch' && target(X,Y)==='focus'
+  const kind=drag?.kind||target(X,Y)
+  onSource=e.pointerType!=='touch' && kind==='source'
+  canvas.style.cursor=kind==='source'?'grab':kind?'ns-resize':'default'
+  if(!drag)return
+  if(kind==='focus')setFocus(drag.f+(drag.Y-Y)/240)
+  else {
+    const dx=drag.x+X-drag.X-460, dy=drag.y+Y-drag.Y-270
+    const scale=Math.max(1,hypot(dx/208,dy/111))
+    if(hypot(dx,dy)>82){x=460+dx/scale;y=270+dy/scale;mixSound();dirty=true}
+  }
+}
+canvas.onpointerleave=()=>onMoon=onSource=false
+canvas.onlostpointercapture=e=>{
+  drag=null
+  onSource=e.pointerType!=='touch' && target(...locationInField(e))==='source'
+  onMoon=e.pointerType!=='touch' && target(...locationInField(e))==='focus'
+}
+canvas.onwheel=e=>{
+  if(target(...locationInField(e))!=='focus')return
+  e.preventDefault()
+  setFocus(f-Math.sign(e.deltaY)*.02)
+}
+// One envelope for both ends of the gesture, independent of playback.
+focusRow.onpointerenter=e=>onRow=e.pointerType!=='touch'
+focusRow.onpointerleave=()=>onRow=false
+focusSlider.onpointerdown=()=>{sliding=true;keyboard=false}
+window.addEventListener('pointerup',()=>sliding=false)
+window.addEventListener('pointercancel',()=>sliding=false)
+focusSlider.onfocus=()=>keyboard=focusSlider.matches(':focus-visible')
+focusSlider.onkeydown=()=>keyboard=true
+focusSlider.onblur=()=>keyboard=false
+window.addEventListener('blur',()=>{onSource=onMoon=onRow=sliding=keyboard=false;drag=null})
+function showFocus(){lastEdit=performance.now()+240}
+function updateLight(now,elapsed){
+  const held=(onSource||drag?.kind==='source')?1:0
+  if(pressure!==held){
+    pressure+=(held-pressure)*(reduced.matches?1:1-Math.exp(-elapsed/42))
+    if(abs(held-pressure)<.012)pressure=held
+    dirty=true
+  }
+  const active=onMoon||onRow||sliding||keyboard||drag?.kind==='focus'||now<lastEdit
+  const goal=active?1:0
+  if(goal===emphasis)return
+  const blend=reduced.matches?1:1-Math.exp(-elapsed/42)
+  emphasis+=(goal-emphasis)*blend
+  if(abs(goal-emphasis)<.01)emphasis=goal
+  focusRow.style.setProperty('--light',emphasis)
+  focusRow.classList.toggle('lit',emphasis>.3)
+  dirty=true
+}
+function setFocus(v){
+  showFocus()
+  $('#focus').value=Math.round(clamp(v)*100)
+  wetOn=true;sync()
+}
+
+// Normalized 50 ms RMS of the channel sum in src/sleight/example.py.
+const mid=[57, 51, 47, 44, 43, 47, 47, 46, 43, 39, 98, 63, 48, 40, 34, 30, 26, 24, 26, 32, 67, 64, 61, 56, 49, 41, 32, 24, 19, 16, 94, 61, 49, 44, 43, 46, 46, 47, 43, 38, 63, 54, 47, 40, 34, 30, 26, 24, 26, 32, 99, 74, 63, 56, 49, 40, 31, 24, 19, 16, 57, 51, 47, 44, 44, 46, 46, 47, 44, 38, 97, 64, 49, 40, 34, 30, 26, 24, 27, 31, 66, 64, 61, 56, 49, 40, 31, 24, 19, 16, 93, 61, 48, 44, 43, 46, 47, 46, 44, 38, 64, 54, 47, 40, 34, 30, 26, 24, 27, 31, 100, 72, 62, 56, 48, 41, 31, 24, 19, 16]
+function signal(track,t){
+  const p=(t%6+6)%6*20, i=Math.floor(p)%120
+  return (track[i]+(track[(i+1)%120]-track[i])*(p-Math.floor(p)))/100
+}
+const rand=i=>{const q=sin(i*197.7+73)*9271;return q-Math.floor(q)}
+function grain(v){
+  const i=Math.floor(v), k=v-i
+  return (rand(i)+(rand(i+1)-rand(i))*k*k*(3-2*k))-.5
+}
+function fill(color,a){
+  c.globalAlpha=clamp(a);c.fillStyle=color;c.fill()
+}
+// Two pressure edges, then a few separated hairs. The same imperfections
+// stay with each load of ink for its whole passage.
+function brush(curve,width,color,opacity,seed,n=70,hairs=4){
+  if(opacity<.006)return
+  const path=[]
+  for(let j=0;j<=n;j++){
+    const t=j/n, [X,Y,p=1]=curve(t)
+    path.push({X,Y,p:p*width*Math.pow(Math.max(0,sin(t*PI)),.68)})
+  }
+  for(let j=0;j<=n;j++){
+    const a=path[Math.max(0,j-1)],z=path[Math.min(n,j+1)],pt=path[j]
+    const d=hypot(z.Y-a.Y,z.X-a.X)||1
+    const u=seed*13+j/n*14
+    pt.dx=(a.Y-z.Y)/d;pt.dy=(z.X-a.X)/d
+    pt.p*=.84+.41*grain(u)+.31*grain(u*.38)
+    pt.q=grain(u*5)*Math.min(2.2,pt.p*.33)
+  }
+  function edge(j,k,split){
+    const {X,Y,p,q,dx,dy}=path[j],d=p*k+q+split*sin(PI*j/n)
+    c.lineTo(X+dx*d,Y+dy*d)
+  }
+  c.beginPath()
+  for(let j=0;j<=n;j++)edge(j,1,0)
+  for(let j=n;j>=0;j--)edge(j,-1.1,0)
+  c.globalAlpha=clamp(opacity*.81);c.fillStyle=color;c.fill()
+  for(let h=0;h<hairs;h++){
+    const v=rand(seed+h*7),sign=h%2?1:-1
+    c.beginPath()
+    for(let j=Math.floor(v*n*.19);j<=n*(.87+rand(h+seed+6)*.13);j++)
+      edge(j,sign*(.57+v*.7),sign*v*v*width*.81)
+    c.strokeStyle=color;c.globalAlpha=clamp(opacity*(.34+v*.4))
+    c.lineWidth=.56+rand(seed-h)*Math.min(2,width*.4)
+    c.stroke()
+  }
+}
+function events(period,life,action){
+  const count=6/period
+  for(let i=0;i<count;i++){
+    const born=i*period,age=(time-born+6)%6
+    if(age>=life)continue
+    const weight=signal(mid,born)
+    action(age/life,i,weight)
+  }
+}
+// Each mark keeps its note and brush irregularities as it moves. Use
+// elapsed score time for every position, including after a seek or solo.
+function phrases(draw){
+  // Ticks stay audible. Only the bass and melody lay down ink.
+  for(const part of ['bass','melody']){
+    if(!enabled(part))continue
+    const low=part==='bass'
+    const period=low ? .5 : .75
+    const life=low ? 2.35 : 3.16
+    events(period,life,(u,i,weight)=>{
+      const age=u*life
+      const pitch=(notes[i%4]-220)/73.66
+      const attack=low ? .035 : .36
+      const sustain=low ? 1-.6*u : .46+.54*Math.exp(-Math.max(0,age-.375)*2)
+      const force=low ? .65+.38*weight : .65+.5*pitch
+      const alpha=clamp((life-age)/(.42*life))*sustain
+      // Higher pitches leave on higher bearings. Keep attacks at the
+      // triangle and let each instrument leave a different length of trail.
+      const angle=low ? 2.5+.55*sin(i*2.3) : 2.09+pitch*1.19
+      const ink=low ? mix(dry,dark,.73) : mix(dry,accent,.37*pitch)
+      // The direct mark stays distinct when the wider, later impression is present.
+      function impression(lag,width,coat,color){
+        const t=age-lag
+        if(t<0)return
+        const strength=alpha*coat*clamp(t/attack)
+        if(strength<.004)return
+        const d=25+t*(low?224:151)
+        draw({low,i,t,d,angle,force,color,strength,width,lag})
+      }
+      if(wetOn){
+        if(r)impression(.184,1+.64*b,.59*r,wet)
+        impression(.128,1+.46*b,.58,wet)
+      }
+      impression(0,1,1,ink)
+    })
+  }
+}
+function counterpoint(){
+  phrases(({low,i,d,t,angle,force,color,strength,width,lag})=>{
+    const count=low?6:4
+    for(let k=0;k<count;k++){
+      const q=k/(count-1)-.5
+      brush(u=>{
+        const wave=sin(u*PI)
+        const a=(u-.5)*(low?2.66:1.68)+angle+(low ? .23:-.19)*t
+        const bend=(low?1:-1)*wave*sin(u*7+t*2+i)
+        const R=d*(1+.16*bend)+q*(18+54*bend)
+        return [R*width*cos(a),.71*R*sin(a)+q*36*wave,
+          .62+.49*sin(u*9+q*3+i)]
+      },(k===0?6:1.7)*force*(lag?1.55:1),color,strength,i*11+k,112,1)
+    }
+  })
+}
+
+// Sample the existing edges by distance. Curves already have more vertices
+// than straight folds, so vertex count would give the strokes uneven pressure.
+function drawSeam(ctx,points,style,ink){
+  const stroke=new Path2D()
+  let distance=0
+  for(let i=0;i<points.length;i++){
+    const [x,y]=points[i], [u,v]=points[(i+1)%points.length]
+    const length=hypot(u-x,v-y)
+    if(length<.001)continue
+    const nx=(y-v)/length,ny=(u-x)/length
+    const count=Math.ceil(length/2)
+    const left=[],right=[]
+    for(let k=0;k<=count;k++){
+      const t=k/count,d=distance+length*t
+      const X=x+(u-x)*t,Y=y+(v-y)*t
+      if(style==='nib'){
+        // The broad side of the nib catches diagonals. Let the hand ease off.
+        const load=.5+.5*cos(d*.019+.4)
+        const radius=.16+1.48*load*abs(nx*.8+ny*.6)
+        left.push([X+nx*radius,Y+ny*radius])
+        right.push([X-nx*radius,Y-ny*radius])
+      }else{
+        // One light second pass along the same seam with a fixed drift.
+        const drift=2.3*sin(d*.032)+1.15*grain(d*.061)+.64*grain(d*.36)
+        stroke.lineTo(X+nx*drift,Y+ny*drift)
+      }
+    }
+    if(style==='nib'){
+      stroke.moveTo(...left[0])
+      for(const p of left)stroke.lineTo(...p)
+      for(const p of right.reverse())stroke.lineTo(...p)
+      stroke.closePath()
+    }
+    distance+=length
+  }
+  if(style==='nib'){
+    ctx.fillStyle=ink
+    ctx.fill(stroke)
+  }else{
+    ctx.strokeStyle=ink+'ad'
+    ctx.lineWidth=1.03
+    ctx.stroke(stroke)
+  }
+}
+
+// G is the recovered pencil. H–L hold its paper constant, M–N its line.
+function pencilFold(ctx,path,plane,light,shade,gradient){
+  const style=styles[index]
+  ctx.lineJoin='round'
+  ctx.fillStyle=light(.81)
+  if(style==='porcelain')ctx.fillStyle=mix(light(.89),'#fffefa',.72)
+  if(style==='graphite'){
+    ctx.fillStyle=gradient([[0,light(.37)],[.45,light(.8)],[1,light(.46)]])
+  }
+  ctx.fill(path)
+  ctx.strokeStyle=shade(.52)
+  ctx.lineWidth=1.2
+  switch(style){
+    case 'hairline':
+      ctx.lineWidth=.56
+      ctx.strokeStyle=shade(.32)
+      break
+    case 'nib':
+      drawSeam(ctx,plane.points,style,shade(.77))
+      return
+    case 'drafting':
+      ctx.setLineDash([10,4,2,4])
+      ctx.lineWidth=1.15
+      break
+    case 'retraced':
+      drawSeam(ctx,plane.points,style,shade(.6))
+      ctx.lineWidth=.95
+      break
+    case 'engraved':
+      ctx.strokeStyle=shade(.14)
+      ctx.lineWidth=1.6
+      ctx.stroke(path)
+      ctx.clip(path)
+      ctx.translate(0,1.65)
+      ctx.strokeStyle='#fffefa'
+      ctx.lineWidth=1.4
+      break
+  }
+  ctx.stroke(path)
+}
+
+// All finishes use the same paths, in the same order. Their inputs
+// are the paper, the plane and its geometry, never the score or the clock.
+function paintFold(ctx,path,plane){
+  const tone=paper[plane.ink]
+  const xs=plane.points.map(p=>p[0]),ys=plane.points.map(p=>p[1])
+  const left=Math.min(...xs),top=Math.min(...ys)
+  const right=Math.max(...xs),bottom=Math.max(...ys)
+  const span=Math.max(right-left,bottom-top)
+  if(span<.01)return
+  const gradient=(stops)=>{
+    const g=ctx.createLinearGradient(left,top,right,bottom)
+    for(const [pos,color] of stops)g.addColorStop(pos,color)
+    return g
+  }
+  const shade=t=>mix(tone,dark,t), light=t=>mix(tone,base,t)
+  ctx.save()
+  switch(index){
+    case 0: // Flat screen print
+      ctx.fillStyle=tone
+      break
+    case 1: // Lift the paper just at the creases.
+      ctx.shadowColor=dark+'77'
+      ctx.shadowOffsetY=sheet.width/130
+      ctx.shadowOffsetX=-sheet.width/290
+      ctx.shadowBlur=sheet.width/80
+      ctx.fillStyle=gradient([[0,light(.23)],[1,shade(.22)]])
+      break
+    case 2: { // A soft stain pools along the cut edge.
+      const pool=ctx.createRadialGradient(left,top,0,left,top,span)
+      pool.addColorStop(0,shade(.24))
+      pool.addColorStop(.52,light(.54))
+      pool.addColorStop(1,light(.15))
+      ctx.fillStyle=pool
+      ctx.fill(path)
+      ctx.clip(path)
+      // Fixed, very dilute pools give a soft edge without drawing new seams.
+      for(let n=0;n<13;n++){
+        const x=left+(right-left)*rand(n+4),y=top+(bottom-top)*rand(n+28)
+        const radius=span*(.06+.22*rand(n+67))
+        const glaze=ctx.createRadialGradient(x,y,0,x,y,radius)
+        const pigment=n%2 ? tone : base
+        glaze.addColorStop(0,pigment+'48')
+        glaze.addColorStop(.55,pigment+'20')
+        glaze.addColorStop(1,pigment+'00')
+        ctx.fillStyle=glaze
+        ctx.fill(path)
+      }
+      ctx.shadowColor=tone
+      ctx.shadowBlur=sheet.width*.022
+      ctx.lineWidth=3
+      ctx.strokeStyle=shade(.14)+'a0'
+      ctx.stroke(path)
+      ctx.restore()
+      return
+    }
+    case 3: { // A single broad reflection turns with the plane.
+      const peak=top+bottom<0 ? .37 : .68
+      ctx.fillStyle=gradient([[0,shade(.43)],[peak-.21,tone],[peak,light(.84)],
+                              [peak+.19,shade(.12)],[1,shade(.48)]])
+      break
+    }
+    case 4: // Two inks, with no shading between planes.
+      ctx.fillStyle=['soft','rose','fold'].includes(plane.ink) ? paper.soft : mix(paper.shadow,dark,.34)
+      break
+    case 5: // Let the paper below show through the overlapping planes.
+      ctx.globalAlpha=.58
+      ctx.fillStyle=mix(tone,paper.soft,.33)
+      break
+    default:
+      pencilFold(ctx,path,plane,light,shade,gradient)
+      ctx.restore()
+      return
+  }
+  ctx.fill(path)
+  ctx.restore()
+}
+const sheet=document.createElement('canvas')
+let sheetKey='',clipPath,sx,sy
+function buildSheet(){
+  const key=[index,shape.value,colour.value,b,$('#room').value,canvas.width].join('/')
+  if(sheetKey===key)return
+  sheetKey=key
+  const width=canvas.width,height=canvas.height
+  sheet.width=width;sheet.height=height
+  const c=sheet.getContext('2d')
+  c.setTransform(width/920,0,0,height/540,0,0)
+  c.translate(460,270)
+  sx=.91+.34*b;sy=1.15
+  c.scale(sx,sy)
+  const room=.18+.82*($('#room').value/100)
+  let planes=outline(shape.value,room)
+  if(shape.value==='round'){
+    const arc=(from,to,rad)=>Array.from({length:65},(_,j)=>{
+      const a=from+(to-from)*j/64
+      return [359*rad*cos(a),195*rad*sin(a)]
+    })
+    planes=[{ink:'floor',points:arc(0,tau,1)}]
+    for(const a of [0,PI])planes.push({ink:'mid',points:arc(a-1,a+1,1).concat(arc(a+1,a-1,1-room*.25))})
+  }
+  clipPath=new Path2D()
+  for(const plane of planes){
+    const path=new Path2D()
+    for(const [X,Y] of plane.points)path.lineTo(X,Y)
+    path.closePath()
+    if(plane.ink==='floor'){
+      clipPath.addPath(path)
+      continue
+    }
+    if(index===5){
+      // Only the static paper shows through vellum, never the musical lines.
+      c.save()
+      c.globalCompositeOperation='destination-over'
+      c.fillStyle=base
+      c.fill(path)
+      c.restore()
+    }
+    paintFold(c,path,plane)
+  }
+}
+function marks(){
+  c.save()
+  c.translate(460,270)
+  const size=62+10*emphasis
+  c.globalAlpha=1
+  if(moon.naturalWidth){
+    tint(mix(dark,dry,emphasis))
+    c.drawImage(mask,-size/2,-size*.63,size,size*.9)
+  }
+  c.restore()
+  // Bearing.qml's traced source. Its base follows the listener through reversals.
+  c.save();c.translate(x,y)
+  c.rotate(Math.atan2(270-y,460-x)-PI/4)
+  const scale=2.4*(1+.30*pressure)*2.25
+  c.scale(scale,scale);c.translate(-4.4,-4.4)
+  c.beginPath();c.moveTo(1.8,1.8);c.lineTo(7.8,3.5);c.lineTo(3.5,7.8);c.closePath()
+  fill(mix(dry,accent,pressure*.54),1)
+  c.restore()
+}
+function paint(){
+  const scale=Math.min(2,Math.max(1,devicePixelRatio*canvas.clientWidth/920))
+  const width=Math.round(920*scale),height=Math.round(540*scale)
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+  buildSheet()
+  c.setTransform(width/920,0,0,height/540,0,0)
+  c.globalAlpha=1;c.fillStyle=bg;c.fillRect(0,0,920,540)
+  c.save()
+  c.translate(460,270);c.scale(sx,sy)
+  c.fillStyle=base;c.fill(clipPath);c.clip(clipPath)
+  c.scale(1/sx,1/sy);c.translate(x-460,y-270)
+  if(!mapOnly)counterpoint()
+  // Leave room for the two silhouettes where dense pigment passes under them.
+  c.globalAlpha=1
+  for(const [X,Y,w,h] of [[0,0,47,41],[460-x,270-y,63,36]]){
+    c.save();c.translate(X,Y);c.scale(w,h)
+    const lift=c.createRadialGradient(0,0,0,0,0,1)
+    lift.addColorStop(0,base);lift.addColorStop(.3,base+'e0');lift.addColorStop(1,base+'00')
+    c.fillStyle=lift;c.fillRect(-1,-1,2,2);c.restore()
+  }
+  c.restore()
+  c.save()
+  c.translate(460,270);c.scale(sx,sy);c.clip(clipPath)
+  c.globalAlpha=1
+  c.setTransform(1,0,0,1,0,0)
+  c.drawImage(sheet,0,0)
+  c.restore()
+  marks()
+  dirty=false
+}
+const initial='ABCDEFGHIJKLMN'.indexOf(location.hash.slice(1))
+choose(location.hash && initial>=0 ? initial : reference)
+sync()
+let previous=0
+function frame(now){
+  if(document.hidden){previous=now;requestAnimationFrame(frame);return}
+  if(now-previous>=32||dirty){
+    updateLight(now,now-previous)
+    if(!paused)time=audible?phaseTime():(time+Math.min(.08,(now-previous)/1000))%6
+    previous=now
+    if((!paused&&!mapOnly)||dirty)paint()
+  }
+  requestAnimationFrame(frame)
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){previous=performance.now();dirty=true}
+})
+new ResizeObserver(()=>dirty=true).observe(canvas)
+requestAnimationFrame(frame)
+</script>
+</html>

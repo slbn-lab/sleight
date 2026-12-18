@@ -1,0 +1,174 @@
+{
+  "sample_rate": 44100,
+  "channels": 2,
+  "frames": 352800,
+  "dry_fixture_null_dbfs": null,
+  "order_repeat_null_dbfs": null,
+  "order_null_dbfs": -29.954,
+  "order_a_rms_dbfs": -24.971,
+  "order_b_rms_dbfs": -25.359,
+  "order_b_level_match_gain_db": 0.388,
+  "matched_order_null_dbfs": -29.786,
+  "mono_fold_down": {
+    "dry": {
+      "mono_70_hz": {
+        "mid_dbfs": -21.074,
+        "side_dbfs": null,
+        "mid_vs_dry_null_dbfs": null
+      },
+      "mono_800_hz": {
+        "mid_dbfs": -21.074,
+        "side_dbfs": null,
+        "mid_vs_dry_null_dbfs": null
+      },
+      "opposed_800_hz": {
+        "mid_dbfs": null,
+        "side_dbfs": -21.074,
+        "mid_vs_dry_null_dbfs": null
+      },
+      "split_440_660_hz": {
+        "mid_dbfs": -24.084,
+        "side_dbfs": -24.084,
+        "mid_vs_dry_null_dbfs": null
+      },
+      "mono_impulse": {
+        "peak_offset_samples": 0,
+        "peak_left": 0.25,
+        "peak_right": 0.25,
+        "tail_30_250_ms_dbfs": null
+      },
+      "left_impulse": {
+        "left_peak": 0.25,
+        "right_peak": 0.0
+      }
+    },
+    "wider": {
+      "mono_70_hz": {
+        "mid_dbfs": -21.074,
+        "side_dbfs": -47.341,
+        "mid_vs_dry_null_dbfs": -157.57
+      },
+      "mono_800_hz": {
+        "mid_dbfs": -21.073,
+        "side_dbfs": -21.083,
+        "mid_vs_dry_null_dbfs": -157.111
+      },
+      "opposed_800_hz": {
+        "mid_dbfs": -21.083,
+        "side_dbfs": -21.074,
+        "mid_vs_dry_null_dbfs": -21.083
+      },
+      "split_440_660_hz": {
+        "mid_dbfs": -21.148,
+        "side_dbfs": -21.148,
+        "mid_vs_dry_null_dbfs": -24.148
+      },
+      "mono_impulse": {
+        "peak_offset_samples": 0,
+        "peak_left": 0.25,
+        "peak_right": 0.25,
+        "tail_30_250_ms_dbfs": -89.883
+      },
+      "left_impulse": {
+        "left_peak": 0.25,
+        "right_peak": 0.0
+      }
+    },
+    "micro": {
+      "mono_70_hz": {
+        "mid_dbfs": -21.947,
+        "side_dbfs": -61.154,
+        "mid_vs_dry_null_dbfs": -17.737
+      },
+      "mono_800_hz": {
+        "mid_dbfs": -28.641,
+        "side_dbfs": -57.948,
+        "mid_vs_dry_null_dbfs": -24.053
+      },
+      "opposed_800_hz": {
+        "mid_dbfs": -45.942,
+        "side_dbfs": -25.552,
+        "mid_vs_dry_null_dbfs": -45.942
+      },
+      "split_440_660_hz": {
+        "mid_dbfs": -25.378,
+        "side_dbfs": -29.045,
+        "mid_vs_dry_null_dbfs": -19.518
+      },
+      "mono_impulse": {
+        "peak_offset_samples": 175,
+        "peak_left": 0.11252057552337646,
+        "peak_right": 0.09521150588989258,
+        "tail_30_250_ms_dbfs": -79.992
+      },
+      "left_impulse": {
+        "left_peak": 0.11189329624176025,
+        "right_peak": 0.035794734954833984
+      }
+    },
+    "micro-wider": {
+      "mono_70_hz": {
+        "mid_dbfs": -21.943,
+        "side_dbfs": -46.933,
+        "mid_vs_dry_null_dbfs": -17.735
+      },
+      "mono_800_hz": {
+        "mid_dbfs": -28.921,
+        "side_dbfs": -28.615,
+        "mid_vs_dry_null_dbfs": -23.911
+      },
+      "opposed_800_hz": {
+        "mid_dbfs": -24.779,
+        "side_dbfs": -25.17,
+        "mid_vs_dry_null_dbfs": -24.779
+      },
+      "split_440_660_hz": {
+        "mid_dbfs": -23.165,
+        "side_dbfs": -22.927,
+        "mid_vs_dry_null_dbfs": -18.46
+      },
+      "mono_impulse": {
+        "peak_offset_samples": 175,
+        "peak_left": 0.11252057552337646,
+        "peak_right": 0.09521150588989258,
+        "tail_30_250_ms_dbfs": -76.073
+      },
+      "left_impulse": {
+        "left_peak": 0.11189329624176025,
+        "right_peak": 0.035794734954833984
+      }
+    },
+    "wider-micro": {
+      "mono_70_hz": {
+        "mid_dbfs": -21.932,
+        "side_dbfs": -61.019,
+        "mid_vs_dry_null_dbfs": -17.745
+      },
+      "mono_800_hz": {
+        "mid_dbfs": -27.603,
+        "side_dbfs": -25.683,
+        "mid_vs_dry_null_dbfs": -24.147
+      },
+      "opposed_800_hz": {
+        "mid_dbfs": -27.902,
+        "side_dbfs": -25.749,
+        "mid_vs_dry_null_dbfs": -27.902
+      },
+      "split_440_660_hz": {
+        "mid_dbfs": -23.101,
+        "side_dbfs": -25.122,
+        "mid_vs_dry_null_dbfs": -19.184
+      },
+      "mono_impulse": {
+        "peak_offset_samples": 175,
+        "peak_left": 0.11252057552337646,
+        "peak_right": 0.09521150588989258,
+        "tail_30_250_ms_dbfs": -77.117
+      },
+      "left_impulse": {
+        "left_peak": 0.11189329624176025,
+        "right_peak": 0.035794734954833984
+      }
+    }
+  }
+}

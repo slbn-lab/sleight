@@ -1,0 +1,30 @@
+# from to role caption
+open input main
+input song main file
+input live branch live
+song read main
+live stream branch
+read valid main
+stream watch branch
+watch stop handoff
+valid retry handoff failed
+retry move retry once ready
+valid move main ready
+move place main edit
+move orbit branch view
+orbit move retry back to field
+place mode main
+mode ears main 3D
+mode pan branch stereo
+ears room main
+pan room branch
+room reference main
+reference match main scene only
+reference pair branch reference
+pair orders branch yes
+pair locate handoff missing
+locate pair retry recheck
+orders match branch
+match play handoff
+play keep main
+play study branch separate test

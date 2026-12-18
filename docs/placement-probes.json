@@ -1,0 +1,117 @@
+{
+  "rate": 44100,
+  "microBuildSha256": "acfe8fafcba19bcf0303b13e486c73d7ecbd34c3635feb4b244ca141aa9d9fee",
+  "microFocus": 66.0,
+  "rows": [
+    {
+      "azimuth": 0,
+      "elevation": 0,
+      "sleight": {
+        "earPeakSamples": [
+          258,
+          255
+        ],
+        "rightMinusLeftDb": -0.3,
+        "totalEnergy": 0.003966744389748323,
+        "spectralDifferenceFromFrontDbRms": 0.0
+      },
+      "micro": {
+        "earPeakSamples": [
+          175,
+          175
+        ],
+        "rightMinusLeftDb": -0.41,
+        "totalEnergy": 0.012469032651186988,
+        "spectralDifferenceFromFrontDbRms": 0.0
+      }
+    },
+    {
+      "azimuth": -60,
+      "elevation": 0,
+      "sleight": {
+        "earPeakSamples": [
+          249,
+          270
+        ],
+        "rightMinusLeftDb": -12.65,
+        "totalEnergy": 0.006150868344319976,
+        "spectralDifferenceFromFrontDbRms": 12.84
+      },
+      "micro": {
+        "earPeakSamples": [
+          175,
+          188
+        ],
+        "rightMinusLeftDb": -14.11,
+        "totalEnergy": 0.023534876721312346,
+        "spectralDifferenceFromFrontDbRms": 9.98
+      }
+    },
+    {
+      "azimuth": 60,
+      "elevation": 0,
+      "sleight": {
+        "earPeakSamples": [
+          276,
+          248
+        ],
+        "rightMinusLeftDb": 12.57,
+        "totalEnergy": 0.005823834144753243,
+        "spectralDifferenceFromFrontDbRms": 11.75
+      },
+      "micro": {
+        "earPeakSamples": [
+          188,
+          175
+        ],
+        "rightMinusLeftDb": 13.56,
+        "totalEnergy": 0.0226923498112861,
+        "spectralDifferenceFromFrontDbRms": 10.47
+      }
+    },
+    {
+      "azimuth": 0,
+      "elevation": 60,
+      "sleight": {
+        "earPeakSamples": [
+          252,
+          255
+        ],
+        "rightMinusLeftDb": 0.96,
+        "totalEnergy": 0.0028334963195934476,
+        "spectralDifferenceFromFrontDbRms": 7.82
+      },
+      "micro": {
+        "earPeakSamples": [
+          176,
+          176
+        ],
+        "rightMinusLeftDb": 0.28,
+        "totalEnergy": 0.009076153924342996,
+        "spectralDifferenceFromFrontDbRms": 5.06
+      }
+    },
+    {
+      "azimuth": 180,
+      "elevation": 0,
+      "sleight": {
+        "earPeakSamples": [
+          260,
+          262
+        ],
+        "rightMinusLeftDb": -0.21,
+        "totalEnergy": 0.002007532191556395,
+        "spectralDifferenceFromFrontDbRms": 6.02
+      },
+      "micro": {
+        "earPeakSamples": [
+          176,
+          176
+        ],
+        "rightMinusLeftDb": 0.47,
+        "totalEnergy": 0.007840985071520801,
+        "spectralDifferenceFromFrontDbRms": 4.94
+      }
+    }
+  ]
+}

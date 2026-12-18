@@ -1,0 +1,302 @@
+[
+  {
+    "rate": 44100,
+    "amount": 0,
+    "cutoffRaw": 0,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 44100,
+    "amount": 0.125,
+    "cutoffRaw": 0,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 44100,
+    "amount": 0.5,
+    "cutoffRaw": 0,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 44100,
+    "amount": 0.75,
+    "cutoffRaw": 0.335,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 44100,
+    "amount": 1,
+    "cutoffRaw": 0.536,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 44100,
+    "amount": 1,
+    "cutoffRaw": 1,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 44100,
+    "amount": 0.35,
+    "cutoffRaw": 0.335,
+    "mono": true,
+    "power": true,
+    "moving": false,
+    "peakError": 1.6653345369377348e-16,
+    "rmsError": 3.927903331066923e-18
+  },
+  {
+    "rate": 44100,
+    "amount": 1,
+    "cutoffRaw": 0.8,
+    "mono": true,
+    "power": false,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 44100,
+    "amount": 0.1,
+    "cutoffRaw": 0,
+    "mono": false,
+    "power": true,
+    "moving": true,
+    "peakError": 1.4901161193847656e-08,
+    "rmsError": 9.505271223929315e-11
+  },
+  {
+    "rate": 44100,
+    "amount": 0.1,
+    "cutoffRaw": 0.2,
+    "mono": false,
+    "power": true,
+    "moving": true,
+    "peakError": 2.9802322387695312e-08,
+    "rmsError": 2.671774462809968e-09
+  },
+  {
+    "rate": 48000,
+    "amount": 0,
+    "cutoffRaw": 0,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 48000,
+    "amount": 0.125,
+    "cutoffRaw": 0,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 48000,
+    "amount": 0.5,
+    "cutoffRaw": 0,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 48000,
+    "amount": 0.75,
+    "cutoffRaw": 0.335,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 48000,
+    "amount": 1,
+    "cutoffRaw": 0.536,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 48000,
+    "amount": 1,
+    "cutoffRaw": 1,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 48000,
+    "amount": 0.35,
+    "cutoffRaw": 0.335,
+    "mono": true,
+    "power": true,
+    "moving": false,
+    "peakError": 1.1102230246251565e-16,
+    "rmsError": 3.345823172081089e-18
+  },
+  {
+    "rate": 48000,
+    "amount": 1,
+    "cutoffRaw": 0.8,
+    "mono": true,
+    "power": false,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 48000,
+    "amount": 0.1,
+    "cutoffRaw": 0,
+    "mono": false,
+    "power": true,
+    "moving": true,
+    "peakError": 4.656612873077393e-10,
+    "rmsError": 2.970397257477911e-12
+  },
+  {
+    "rate": 48000,
+    "amount": 0.1,
+    "cutoffRaw": 0.2,
+    "mono": false,
+    "power": true,
+    "moving": true,
+    "peakError": 5.960464477539063e-08,
+    "rmsError": 2.774775353240314e-09
+  },
+  {
+    "rate": 96000,
+    "amount": 0,
+    "cutoffRaw": 0,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 96000,
+    "amount": 0.125,
+    "cutoffRaw": 0,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 96000,
+    "amount": 0.5,
+    "cutoffRaw": 0,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 96000,
+    "amount": 0.75,
+    "cutoffRaw": 0.335,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 96000,
+    "amount": 1,
+    "cutoffRaw": 0.536,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 96000,
+    "amount": 1,
+    "cutoffRaw": 1,
+    "mono": false,
+    "power": true,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 96000,
+    "amount": 0.35,
+    "cutoffRaw": 0.335,
+    "mono": true,
+    "power": true,
+    "moving": false,
+    "peakError": 1.6653345369377348e-16,
+    "rmsError": 5.576586347188096e-18
+  },
+  {
+    "rate": 96000,
+    "amount": 1,
+    "cutoffRaw": 0.8,
+    "mono": true,
+    "power": false,
+    "moving": false,
+    "peakError": 0.0,
+    "rmsError": 0.0
+  },
+  {
+    "rate": 96000,
+    "amount": 0.1,
+    "cutoffRaw": 0,
+    "mono": false,
+    "power": true,
+    "moving": true,
+    "peakError": 2.9802322387695312e-08,
+    "rmsError": 2.4480752090533726e-10
+  },
+  {
+    "rate": 96000,
+    "amount": 0.1,
+    "cutoffRaw": 0.2,
+    "mono": false,
+    "power": true,
+    "moving": true,
+    "peakError": 5.960464477539063e-08,
+    "rmsError": 2.8068016840720686e-09
+  }
+]

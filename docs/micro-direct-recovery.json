@@ -1,0 +1,222 @@
+[
+  {
+    "profile": "dearVR",
+    "azimuth": 0,
+    "elevation": 0,
+    "gain": 1.0679998397827148,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": true,
+    "peakError": 1.4901161193847656e-08,
+    "relativeRms": 1.9814254414995958e-07
+  },
+  {
+    "profile": "dearVR",
+    "azimuth": 60,
+    "elevation": 0,
+    "gain": 1.0679998397827148,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": false,
+    "peakError": 8.940696716308594e-08,
+    "relativeRms": 3.511259762944974e-07
+  },
+  {
+    "profile": "dearVR",
+    "azimuth": -60,
+    "elevation": 0,
+    "gain": 1.0679998397827148,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": false,
+    "peakError": 4.470348358154297e-08,
+    "relativeRms": 1.9523837124779675e-07
+  },
+  {
+    "profile": "dearVR",
+    "azimuth": 29,
+    "elevation": 30,
+    "gain": 1.0679998397827148,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": false,
+    "peakError": 5.960464477539063e-08,
+    "relativeRms": 2.7273108571534976e-07
+  },
+  {
+    "profile": "dearVR",
+    "azimuth": -46,
+    "elevation": -15,
+    "gain": 1.0679998397827148,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": false,
+    "peakError": 4.470348358154297e-08,
+    "relativeRms": 1.9494505920647498e-07
+  },
+  {
+    "profile": "dearVR",
+    "azimuth": 90,
+    "elevation": 0,
+    "gain": 1.0679998397827148,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": false,
+    "peakError": 1.1920928955078125e-07,
+    "relativeRms": 4.659042076582409e-07
+  },
+  {
+    "profile": "dearVR",
+    "azimuth": 0,
+    "elevation": 60,
+    "gain": 1.0679998397827148,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": false,
+    "peakError": 4.470348358154297e-08,
+    "relativeRms": 1.9548720331385994e-07
+  },
+  {
+    "profile": "dearVR",
+    "azimuth": 0,
+    "elevation": 0,
+    "gain": 1.0679998397827148,
+    "latencyFrames": 128,
+    "width": 30,
+    "calibration": false,
+    "peakError": 5.960464477539063e-08,
+    "relativeRms": 3.6188868079989334e-07
+  },
+  {
+    "profile": "dearVR",
+    "azimuth": 30,
+    "elevation": 0,
+    "gain": 1.0679998397827148,
+    "latencyFrames": 128,
+    "width": 60,
+    "calibration": false,
+    "peakError": 5.960464477539063e-08,
+    "relativeRms": 2.9516871791201993e-07
+  },
+  {
+    "profile": "dearVR",
+    "azimuth": -60,
+    "elevation": 0,
+    "gain": 1.0679998397827148,
+    "latencyFrames": 128,
+    "width": 40,
+    "calibration": false,
+    "peakError": 4.470348358154297e-08,
+    "relativeRms": 2.0042621429183782e-07
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "azimuth": 0,
+    "elevation": 0,
+    "gain": 0.7565000057220459,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": true,
+    "peakError": 3.725290298461914e-09,
+    "relativeRms": 1.38543185812523e-07
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "azimuth": 60,
+    "elevation": 0,
+    "gain": 0.7565000057220459,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": false,
+    "peakError": 1.341104507446289e-07,
+    "relativeRms": 5.115639964969887e-07
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "azimuth": -60,
+    "elevation": 0,
+    "gain": 0.7565000057220459,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": false,
+    "peakError": 3.725290298461914e-08,
+    "relativeRms": 2.1518079051929817e-07
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "azimuth": 29,
+    "elevation": 30,
+    "gain": 0.7565000057220459,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": false,
+    "peakError": 6.705522537231445e-08,
+    "relativeRms": 3.9192030953927315e-07
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "azimuth": -46,
+    "elevation": -15,
+    "gain": 0.7565000057220459,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": false,
+    "peakError": 2.9802322387695312e-08,
+    "relativeRms": 2.092488529115144e-07
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "azimuth": 90,
+    "elevation": 0,
+    "gain": 0.7565000057220459,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": false,
+    "peakError": 1.1920928955078125e-07,
+    "relativeRms": 6.217946975084487e-07
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "azimuth": 0,
+    "elevation": 60,
+    "gain": 0.7565000057220459,
+    "latencyFrames": 128,
+    "width": 0,
+    "calibration": false,
+    "peakError": 2.9802322387695312e-08,
+    "relativeRms": 2.0694115221431275e-07
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "azimuth": 0,
+    "elevation": 0,
+    "gain": 0.7565000057220459,
+    "latencyFrames": 128,
+    "width": 30,
+    "calibration": false,
+    "peakError": 1.043081283569336e-07,
+    "relativeRms": 4.7514109269286564e-07
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "azimuth": 30,
+    "elevation": 0,
+    "gain": 0.7565000057220459,
+    "latencyFrames": 128,
+    "width": 60,
+    "calibration": false,
+    "peakError": 6.705522537231445e-08,
+    "relativeRms": 3.797405554450961e-07
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "azimuth": -60,
+    "elevation": 0,
+    "gain": 0.7565000057220459,
+    "latencyFrames": 128,
+    "width": 40,
+    "calibration": false,
+    "peakError": 5.960464477539063e-08,
+    "relativeRms": 2.1259597815515008e-07
+  }
+]

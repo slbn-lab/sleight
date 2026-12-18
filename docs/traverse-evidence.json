@@ -1,0 +1,41 @@
+{
+  "nativeReference": {
+    "dry": {
+      "residualDbfs": -114.427,
+      "peakSample": 11025
+    },
+    "micro-wider": {
+      "residualDbfs": -67.07,
+      "peakSample": 11200
+    },
+    "wider-micro": {
+      "residualDbfs": -115.695,
+      "peakSample": 11200
+    },
+    "roomCandidateVsOriginalDbfs": -28.963
+  },
+  "liveQuit": {
+    "physicalSink": "alsa_output.usb-Apple__Inc._USB-C_to_3.5mm_Headphone_Jack_Adapter_DWH519601MG2FN3A5-00.iec958-stereo",
+    "initialSink": "easyeffects_sink",
+    "restoredSink": "easyeffects_sink",
+    "recovered": true,
+    "playerRestart": null,
+    "workerFailure": false
+  },
+  "liveWorkerFailure": {
+    "physicalSink": "alsa_output.usb-Apple__Inc._USB-C_to_3.5mm_Headphone_Jack_Adapter_DWH519601MG2FN3A5-00.iec958-stereo",
+    "initialSink": "easyeffects_sink",
+    "restoredSink": "easyeffects_sink",
+    "recovered": true,
+    "playerRestart": null,
+    "workerFailure": true
+  },
+  "livePlayerRestart": {
+    "physicalSink": "alsa_output.usb-Apple__Inc._USB-C_to_3.5mm_Headphone_Jack_Adapter_DWH519601MG2FN3A5-00.iec958-stereo",
+    "initialSink": "easyeffects_sink",
+    "restoredSink": "easyeffects_sink",
+    "recovered": true,
+    "playerRestart": true,
+    "workerFailure": false
+  }
+}

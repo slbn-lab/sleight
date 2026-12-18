@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sleight · seven soundmaps</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+main{width:min(100%,1080px,max(820px,calc(170vh - 340px)));margin:auto;padding:16px 24px}
+header,footer,nav,.row,label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:italic 32px Georgia;margin:0}
+small,footer{font-size:13px;color:var(--quiet)}
+button{font:inherit;cursor:pointer;color:inherit;background:transparent;border:none;padding:9px 0}
+button:hover,button[aria-pressed=true],output{color:var(--wet)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--dry);outline-offset:3px}
+nav{margin:12px 0 0;gap:0}
+nav button{flex:1;white-space:nowrap;color:var(--quiet);border-bottom:2px solid transparent;font-size:14px}
+nav button[aria-pressed=true]{border-color:currentColor}
+nav b{margin-right:6px;font:italic 18px Georgia}
+section{position:relative;background:var(--field)}
+canvas{width:100%;aspect-ratio:920/540;display:block;touch-action:none}
+.legend{position:absolute;inset:14px auto auto 18px;display:flex;gap:15px;font-size:13px;pointer-events:none;background:color-mix(in srgb,var(--field) 83%,transparent);padding:4px 8px;color:var(--fink)}
+.legend span:before{content:"";display:inline-block;width:16px;border-top:3px solid var(--dry);margin:0 6px 3px 0}
+.legend span+span:before{border-color:var(--effect);border-top-style:double}
+.row{gap:26px}
+label{flex:1;flex-wrap:wrap;gap:4px;margin:14px 0}
+output{font-variant-numeric:tabular-nums}
+input{margin:0;width:100%;accent-color:var(--wet);height:22px;cursor:pointer}
+#focusRow{
+  --lit:color-mix(in srgb,var(--wet),var(--ink) calc(70% * var(--light)));
+  text-shadow:0 0 calc(11px * var(--light)) color-mix(in srgb,var(--wet) calc(75% * var(--light)),transparent);
+}
+#focusRow output{color:var(--lit)}
+#focusRow input{
+  accent-color:var(--lit);
+  filter:drop-shadow(0 0 calc(5px * var(--light)) color-mix(in srgb,var(--wet) calc(80% * var(--light)),transparent));
+}
+#focusRow.lit{font-weight:650;color:var(--lit)}
+footer{border-top:1px solid color-mix(in srgb,currentColor 30%,transparent);padding:10px 0;flex-wrap:wrap}
+#compare{display:flex;gap:18px}
+#compare button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}
+@media(max-width:925px){
+nav button span{display:none}nav button[aria-pressed=true] span{display:inline}
+nav button[aria-pressed=true]{padding:0 8px}
+main{padding:10px}nav{margin-top:4px}.row{gap:12px}#compare{gap:8px}
+}
+@media(max-width:640px){
+.row{flex-wrap:wrap;gap:0 14px}#compare{width:100%;gap:18px}header small{font-size:11px}
+.legend{inset:2px auto auto 2px;font-size:11px}footer{gap:6px}label{margin:4px 0 10px;font-size:13px}
+nav b{margin-right:3px}nav button{font-size:12px}
+}
+</style>
+<main>
+<header><h1>sleight</h1><small>soundmap &nbsp; / &nbsp; simulated signal</small><button id="motion">pause</button></header>
+<nav aria-label="Art style"></nav>
+<section>
+<canvas width="920" height="540" aria-label="Sound field. Drag the speaker to place it. Drag up or scroll on the crescent to adjust focus."></canvas>
+<div class="legend"><span>source</span><span id="wetKey">sleight</span></div>
+</section>
+<div class="row">
+<div id="compare"><button id="original">original</button><button id="processed">sleight</button></div>
+<label id="focusRow" style="--light:0">focus <output for="focus"></output><input type="range" id="focus" value="66"></label>
+<label>breadth <output for="breadth"></output><input type="range" id="breadth" value="74"></label>
+<label>room <output for="room"></output><input type="range" id="room" value="58"></label>
+</div>
+<footer><span id="caption"></span><span>drag the speaker · roll on the crescent</span><button id="reset">reset</button></footer>
+</main>
+<script>
+'use strict'
+const $=s=>document.querySelector(s)
+const canvas=$('canvas'), c=canvas.getContext('2d')
+const {PI,sin,cos,abs,sqrt,hypot}=Math, tau=2*PI
+const clamp=x=>Math.max(0,Math.min(1,x))
+const styles=[
+  // Name, caption, paper, field, text, quiet, source, effect, listener, renderer
+  ['tidal field','Fine currents gather into a crest.','#101f20','#082528','#e4f2e9','#9fb9b1','#ffba7b','#82efdc','#042731',tide],
+  ['contour atlas','Terraces spread beyond the copper contour.','#f4efdf','#f1ead4','#292e22','#5a6152','#ac4923','#126958','#2e3020',atlas],
+  ['vector lab','A traveling pulse turns each needle.','#0d1511','#08130f','#d7ead3','#98b09b','#ffb86c','#a3ec6e','#102911',vectors],
+  ['rose window','Light passes from pane to pane.','#19172a','#141124','#f7e5ca','#c4b5c9','#ff9aba','#ffd47c','#330f39',rose],
+  ['monitor desk','Twin banks of phosphor hold the last peak.','#e9e9df','#1b2928','#27332b','#52655a','#ffc686','#97edca','#132122',monitor],
+  ['chamber score','Notes ride the bends in a five-line staff.','#faf5e9','#fbf7ec','#292727','#655f58','#297579','#963b25','#351b17',score],
+  ['orbital plate','Dust trails separate into inclined orbits.','#111b30','#08132b','#e9edff','#a2b0d2','#ffb378','#99caff','#101639',orbit]
+]
+let index, bg, dry, wet, dark, ink, render, light
+let time=0, x=582, y=186, f,b,r, wetOn=true, drag=null, dirty=true
+const focusRow=$('#focusRow'), focusSlider=$('#focus')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let onMoon=false, onRow=false, sliding=false, keyboard=false, emphasis=0, lastEdit=0
+let paused=reduced.matches
+// Embedded from src/sleight/qml/listener-moon.png for offline viewing.
+const moon=new Image(), mask=document.createElement('canvas')
+mask.width=100; mask.height=90
+moon.onload=tint
+moon.src='data:image/png;base64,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'
+function tint(){
+  const m=mask.getContext('2d')
+  m.clearRect(0,0,100,90)
+  m.globalCompositeOperation='source-over'
+  m.drawImage(moon,0,0)
+  m.globalCompositeOperation='source-in'
+  m.fillStyle=dark
+  m.fillRect(0,0,100,90)
+  dirty=true
+}
+const buttons=styles.map(([name],i)=>{
+  const el=document.createElement('button')
+  el.innerHTML='<b>'+String.fromCharCode(65+i)+'</b><span>'+name+'</span>'
+  el.title=name
+  el.onclick=()=>choose(i)
+  $('nav').append(el)
+  return el
+})
+function choose(i){
+  index=i
+  let title,caption,paper,text,quiet
+  ;[title,caption,paper,bg,text,quiet,dry,wet,dark,render]=styles[i]
+  ink=i===4?'#e2f4e9':text
+  light=i===1||i===5
+  for(const [key,value] of Object.entries({bg:paper,field:bg,ink:text,quiet,dry,effect:wet,wet:i===4?'#245e4c':wet,fink:ink}))
+    document.body.style.setProperty('--'+key,value)
+  buttons.forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
+  $('#caption').textContent=caption
+  if(moon.naturalWidth)tint()
+  dirty=true
+}
+function sync(){
+  for(const el of document.querySelectorAll('input'))el.previousElementSibling.value=el.value+'%'
+  f=$('#focus').value/100
+  b=$('#breadth').value/100
+  r=$('#room').value/100*b
+  $('#motion').textContent=paused?'resume':'pause'
+  $('#original').setAttribute('aria-pressed',!wetOn)
+  $('#processed').setAttribute('aria-pressed',wetOn)
+  $('#wetKey').hidden=!wetOn
+  dirty=true
+}
+for(const el of document.querySelectorAll('input'))el.oninput=()=>{if(el.id==='focus')showFocus();wetOn=true;sync()}
+$('#original').onclick=()=>{wetOn=false;sync()}
+$('#processed').onclick=()=>{wetOn=true;sync()}
+$('#motion').onclick=()=>{paused=!paused;sync()}
+$('#reset').onclick=()=>{
+  x=582;y=186;time=0;wetOn=true
+  for(const el of document.querySelectorAll('input'))el.value=el.defaultValue
+  sync()
+}
+function locationInField(e){
+  const rect=canvas.getBoundingClientRect()
+  return [(e.clientX-rect.left)*920/rect.width,(e.clientY-rect.top)*540/rect.height]
+}
+function target(X,Y){
+  if(hypot(X-x,Y-y)<38)return 'source'
+  if(hypot(X-460,Y-270)<52)return 'focus'
+}
+canvas.onpointerdown=e=>{
+  const [X,Y]=locationInField(e), kind=target(X,Y)
+  if(!kind)return
+  canvas.setPointerCapture(e.pointerId)
+  drag={kind,X,Y,x,y,f}
+  onMoon=kind==='focus'
+}
+canvas.onpointermove=e=>{
+  const [X,Y]=locationInField(e)
+  onMoon=e.pointerType!=='touch' && target(X,Y)==='focus'
+  const kind=drag?.kind||target(X,Y)
+  canvas.style.cursor=kind==='source'?'grab':kind?'ns-resize':'default'
+  if(!drag)return
+  if(kind==='focus')setFocus(drag.f+(drag.Y-Y)/240)
+  else {
+    const dx=drag.x+X-drag.X-460, dy=drag.y+Y-drag.Y-270
+    const scale=Math.max(1,hypot(dx/396,dy/210))
+    if(hypot(dx,dy)>82){x=460+dx/scale;y=270+dy/scale;dirty=true}
+  }
+}
+canvas.onpointerleave=()=>onMoon=false
+canvas.onlostpointercapture=e=>{
+  drag=null
+  onMoon=e.pointerType!=='touch' && target(...locationInField(e))==='focus'
+}
+canvas.onwheel=e=>{
+  if(target(...locationInField(e))!=='focus')return
+  e.preventDefault()
+  setFocus(f-Math.sign(e.deltaY)*.02)
+}
+// One envelope for both ends of the gesture, independent of playback.
+focusRow.onpointerenter=e=>onRow=e.pointerType!=='touch'
+focusRow.onpointerleave=()=>onRow=false
+focusSlider.onpointerdown=()=>{sliding=true;keyboard=false}
+window.addEventListener('pointerup',()=>sliding=false)
+window.addEventListener('pointercancel',()=>sliding=false)
+focusSlider.onfocus=()=>keyboard=focusSlider.matches(':focus-visible')
+focusSlider.onkeydown=()=>keyboard=true
+focusSlider.onblur=()=>keyboard=false
+window.addEventListener('blur',()=>{onMoon=onRow=sliding=keyboard=false;drag=null})
+function showFocus(){lastEdit=performance.now()+240}
+function updateLight(now,elapsed){
+  const active=onMoon||onRow||sliding||keyboard||drag?.kind==='focus'||now<lastEdit
+  const goal=active?1:0
+  if(goal===emphasis)return
+  const blend=reduced.matches?1:1-Math.exp(-elapsed/(active?56:96))
+  emphasis+=(goal-emphasis)*blend
+  if(abs(goal-emphasis)<.01)emphasis=goal
+  focusRow.style.setProperty('--light',emphasis)
+  focusRow.classList.toggle('lit',emphasis>.3)
+  dirty=true
+}
+function setFocus(v){
+  showFocus()
+  $('#focus').value=Math.round(clamp(v)*100)
+  wetOn=true;sync()
+}
+function stroke(color,width,alpha=1){
+  c.globalAlpha=clamp(alpha);c.lineWidth=width;c.strokeStyle=color;c.stroke()
+}
+function fill(color,alpha=1){
+  c.globalAlpha=clamp(alpha);c.fillStyle=color;c.fill()
+}
+function dot(X,Y,size,color,alpha=1){
+  c.beginPath();c.arc(X,Y,size,0,tau);fill(color,alpha)
+}
+function oval(X,Y,a,h,color,width,alpha,rot=0,start=0,end=tau){
+  c.beginPath();c.ellipse(X,Y,a,h,rot,start,end);stroke(color,width,alpha)
+}
+function glow(X,Y,radius,color,a){
+  const g=c.createRadialGradient(X,Y,0,X,Y,radius)
+  g.addColorStop(0,color);g.addColorStop(1,color+'00')
+  c.globalAlpha=a;c.fillStyle=g;c.fillRect(X-radius,Y-radius,radius*2,radius*2)
+}
+function line(X,Y,U,V,color,w,a){
+  c.beginPath();c.moveTo(X,Y);c.lineTo(U,V);stroke(color,w,a)
+}
+// Same synthetic phrase and clock in every take. A crest travels outwards,
+// then a quieter copy follows it. Breadth stretches only the processed field.
+function level(t){return .65+.22*cos(t*1.45)+.12*sin(t*3.7)}
+function pulse(d){
+  const phase=time-d/60
+  return level(phase)*(.5+.5*cos(phase*2.55))**4
+}
+function energy(d){return pulse(d)+r*pulse(d+54)}
+function fronts(step,draw,delay=0){
+  const offset=(time*60-delay+step*1.47)%step
+  for(let d=offset;d<980;d+=step){
+    const a=clamp(d/60)*clamp((980-d)/520)*level(time-(d+delay)/60)
+    draw(d,a)
+  }
+}
+function tide(){
+  glow(0,0,470,'#157e78',.56)
+  c.globalCompositeOperation='lighter'
+  function wave(d,a,effect){
+    const n=effect?31:4
+    for(let j=0;j<n;j++){
+      const k=j/n
+      c.beginPath()
+      for(let i=0;i<=240;i++){
+        const u=i*tau/240
+        const bend=sin(3*u+time*.41+d*.009)+.47*cos(5*u-time*.28)
+        const v=d*(1+.049*bend)+k*(9+(effect?48:4)*(1+sin(4*u+d*.014-time*.38)))
+        c.lineTo(v*cos(u)*(effect?1+b*.46:1),v*sin(u)*.66)
+      }
+      stroke(effect?wet:dry,j===0?1.9:.95,a*(j===0?.87:.24*(1-k)))
+    }
+  }
+  fronts(145,(d,a)=>{
+    if(wetOn)wave(d,a,true)
+    wave(d,a,false)
+  })
+  if(wetOn&&r)fronts(145,(d,a)=>wave(d,a*r*.64,true),54)
+}
+function atlas(){
+  for(let j=-960;j<960;j+=48){
+    line(j,-550,j,550,ink,.6,.15)
+    line(-920,j,920,j,ink,.6,.15)
+  }
+  for(let j=-900;j<920;j+=144)for(let k=-432;k<460;k+=144){
+    line(j-4,k,j+4,k,ink,1,.5);line(j,k-4,j,k+4,ink,1,.5)
+  }
+  function contour(d,stretch){
+    c.beginPath()
+    for(let j=0;j<=256;j++){
+      const u=tau*j/256
+      const v=d*(1+.083*cos(4*u+d*.008)+.048*sin(7*u-d*.006)+.019*sin(11*u+d*.012))
+      c.lineTo(stretch*v*cos(u),v*sin(u)*.72)
+    }
+    c.closePath()
+  }
+  if(wetOn)for(let i=56;i>0;i--){
+    const d=i*16
+    contour(d,1+b*.54)
+    const a=energy(d)
+    if(i%3===0)fill(wet,.005+a*.083)
+    stroke(wet,.45+a*2,.25+.64*a)
+    if(i%6===0){
+      c.setLineDash([1,4]);contour(d+5,1+b*.54);stroke(wet,1,.74);c.setLineDash([])
+    }
+  }
+  fronts(144,(d,a)=>{contour(d,1);stroke(dry,2.9,a*1.5)})
+}
+function vectors(){
+  glow(0,0,320,'#35822b',wetOn?.25:0)
+  for(let i=-42;i<=42;i++)for(let j=-25;j<=25;j++){
+    const X=22*i,Y=22*j
+    if(X+x< -20||X+x>940||Y+y< -20||Y+y>560)continue
+    const d=hypot(X/(1+b*.7),Y*1.4), u=Math.atan2(Y,X)
+    const a=wetOn?energy(d):0, h=pulse(hypot(X,Y*1.4))
+    dot(X,Y,1.25,ink,.24)
+    const angle=u+.95*(1-a)
+    if(a>.015)line(X,Y,X+(4+25*a)*cos(angle),Y+(4+25*a)*sin(angle),wet,1+2*a,.15+a)
+    if(h>.015)line(X,Y,X+20*h*cos(u),Y+20*h*sin(u),dry,2,.25+h)
+  }
+  fronts(148,(d,a)=>oval(0,0,d,d/1.4,dry,1,a*.77))
+}
+function rose(){
+  const glass=['#475abe','#a84173','#207985','#844586','#443677','#b45256']
+  c.scale(1,.82)
+  for(let i=0;i<24;i++){
+    c.rotate(tau/24)
+    const dir=cos((i+1)*tau/24)
+    const stretch=1+b*.52*dir*dir
+    for(let j=0;j<12;j++){
+      const d=26+74*j, w=d*.138
+      const a=wetOn?energy((d+37)/stretch):0, h=pulse(d+37)
+      c.beginPath()
+      c.moveTo(d-16,0)
+      c.bezierCurveTo(d+12,-w,d+55,-w,d+80,0)
+      c.bezierCurveTo(d+55,w,d+12,w,d-16,0)
+      fill(glass[(i%3+j*2)%6],.36+.46*a)
+      fill(dry,h*.86)
+      fill(wet,.68*a)
+      stroke(bg,3)
+      c.beginPath()
+      c.moveTo(d+4,0);c.lineTo(d+32,-w*.51);c.lineTo(d+62,0);c.lineTo(d+32,w*.51)
+      c.closePath()
+      fill(glass[(i+j)%6],.38)
+      stroke(wet,.96,.34+a*.62)
+      line(d+4,0,d+62,0,wet,1,.24+a)
+      dot(d+32,0,1.9+2*(h+a),ink,.32+h+a)
+      dot(d+65,w,2.2,wet,.4+a*.55)
+    }
+  }
+  fronts(148,(d,a)=>oval(0,0,d,d,dry,1.5,a))
+}
+function monitor(){
+  const phosphor=wetOn?wet:dry
+  glow(0,0,420,phosphor,.15)
+  for(let i=-7;i<=7;i++)line(-920,i*58,920,i*58,ink,.6,.13)
+  for(let i=-17;i<=17;i++)line(i*58,-540,i*58,540,ink,.6,.13)
+  for(const side of [-1,1]){
+    c.save();c.scale(side,1)
+    for(let i=-24;i<=24;i++){
+      const u=i*.06
+      for(let j=0;j<58;j++){
+        const d=48+j*15, X=d*cos(u), Y=d*.78*sin(u)
+        const h=pulse(d)
+        const a=wetOn?energy(d/(1+.61*b*cos(u)**2)):0
+        const peak=wetOn?energy((d-24)/(1+.61*b*cos(u)**2)):0
+        const w=Math.min(13,d*.037)
+        c.save();c.translate(X,Y);c.rotate(u)
+        c.globalAlpha=.11;c.fillStyle=ink;c.fillRect(-5,-w/2,10,w)
+        if(a>.02){
+          c.globalAlpha=clamp(.09+a);c.fillStyle=wet;c.fillRect(-5,-w/2,10,w)
+        }
+        if(peak>.52)line(6,-w/2,6,w/2,ink,1,peak)
+        if(h>.02)line(-5,-w/2,-5,w/2,dry,3,clamp(1.6*h))
+        c.restore()
+      }
+    }
+    c.restore()
+  }
+  for(let j=-90;j<90;j++){
+    const u=j*PI/90
+    line(40*cos(u),40*sin(u),45*cos(u),45*sin(u),ink,1,.55)
+  }
+}
+function score(){
+  for(let j=-10;j<=10;j++){
+    for(let m=-2;m<=2;m++)line(-920,j*76+m*7,920,j*76+m*7,ink,.6,.1)
+  }
+  for(const s of [-1,1])for(const side of [-1,1]){
+    c.save();c.scale(side,s)
+    for(let i=0;i<3;i++){
+      function pitch(d,k){
+        return (34+94*i)*(1-Math.exp(-d/150))+
+          (wetOn?b:0)*d*.23*(1.2+sin(.009*d+i+side*.8-time*.35))+
+          clamp(d/80)*(k*(3+3*cos(d*.011+i)**2)+12*sin(d*.014+time*.52+i))
+      }
+      if(wetOn)for(let k=-2;k<=2;k++){
+        c.beginPath()
+        for(let d=0;d<950;d+=4)c.lineTo(d,pitch(d,k))
+        stroke(wet,k===0?1.45:.8,.62)
+      }
+      fronts(158,(d,a)=>{
+        const dy=pitch(d,i-1)
+        if(wetOn){
+          line(d+6,dy,d+6,dy-29,wet,1.5,a*1.6)
+          c.beginPath();c.ellipse(d,dy,7.4,4.8,-.44,0,tau);fill(wet,a*1.6)
+          oval(d-19,pitch(d-19,i-1),6,4,wet,1.8,r*a*2*clamp((d-19)/20),-.44)
+        }
+      })
+    }
+    c.restore()
+  }
+  fronts(158,(d,a)=>{
+    oval(0,0,d,.72*d,dry,1.6,a)
+    for(let i=0;i<10;i++){
+      const u=i*tau/10+sin(d/180)*.36
+      c.beginPath();c.ellipse(d*cos(u),.72*d*sin(u),6,3,u-.5,0,tau);fill(dry,a)
+    }
+  })
+}
+function orbit(){
+  let seed=14
+  function random(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  for(let i=0;i<1100;i++)dot(random()*920-x,random()*540-y,random()**4+0.24,ink,.15+random()*.55)
+  glow(0,0,310,'#6453cd',.42)
+  c.globalCompositeOperation='lighter'
+  if(wetOn)for(let i=0;i<5;i++){
+    const rot=(i-2)*(.06+.24*b)
+    c.save();c.rotate(rot)
+    for(let j=0;j<1120;j++){
+      const d=random()*900, a=energy(d)
+      const u=random()*tau+time*.06+d*.002
+      const spread=(random()-.5)*(9+r*52)
+      const X=(d+spread)*(1+.42*b)*cos(u),Y=(d+spread)*.51*sin(u)
+      dot(X,Y,.3+random()*(.5+a*1.35),i%2?'#a898ff':wet,.07+a*.91)
+    }
+    fronts(148,(d,a)=>{
+      const R=d*(1+.42*b)
+      oval(0,0,R,d*.51,wet,.95,a)
+      const u=i*2.4+d*.002+time*.12
+      glow(R*cos(u),d*.51*sin(u),17,wet,a)
+      dot(R*cos(u),d*.51*sin(u),2.8,ink,a)
+    })
+    c.restore()
+  }
+  fronts(148,(d,a)=>{
+    oval(0,0,d,d*.73,dry,1.5,a)
+    oval(0,0,d,d*.73,dry,3,a,0,time*.17,time*.17+.58)
+  })
+}
+function marks(){
+  c.save()
+  c.translate(460,270)
+  const paper=light?bg:ink
+  // Leave the crescent itself in its dark theme ink.
+  if(emphasis)glow(0,0,96,wet,emphasis*.92)
+  glow(0,0,65,paper,.54)
+  c.shadowColor=wet
+  c.shadowBlur=emphasis*24
+  dot(0,0,35,paper,.95)
+  c.shadowBlur=0
+  const size=66+11*emphasis
+  c.drawImage(mask,-size/2,-size*.62,size,size*.9)
+  c.restore()
+  c.save();c.translate(x,y)
+  glow(0,0,65,dry,.53)
+  dot(0,0,27,dry)
+  c.beginPath()
+  c.moveTo(-15,-6);c.lineTo(-9,-6);c.lineTo(1,-14);c.lineTo(1,14)
+  c.lineTo(-9,6);c.lineTo(-15,6);c.closePath()
+  const driver=light?bg:dark
+  fill(driver)
+  for(const d of [10,16])oval(-1,0,d,d,driver,2.7,1,0,-.76,.76)
+  c.restore()
+}
+// Keep the speaker and crescent round even on short screens.
+function paint(){
+  const scale=Math.min(2,Math.max(1,devicePixelRatio*canvas.clientWidth/920))
+  const width=Math.round(920*scale),height=Math.round(540*scale)
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+  c.setTransform(width/920,0,0,height/540,0,0)
+  c.globalAlpha=1;c.fillStyle=bg;c.fillRect(0,0,920,540)
+  c.lineCap='round';c.lineJoin='round'
+  c.save()
+  c.translate(x,y)
+  render()
+  c.restore()
+  marks()
+  dirty=false
+}
+choose(Math.max(0,'ABCDEFG'.indexOf(location.hash.slice(1))))
+sync()
+let previous=0
+function frame(now){
+  if(now-previous>=32||dirty){
+    updateLight(now,now-previous)
+    if(!paused)time+=Math.min(.06,(now-previous)/1000)
+    previous=now
+    if(!paused||dirty)paint()
+  }
+  requestAnimationFrame(frame)
+}
+new ResizeObserver(()=>dirty=true).observe(canvas)
+requestAnimationFrame(frame)
+</script>
+</html>

@@ -1,0 +1,196 @@
+# Install, start and remove sleight on hosted Windows and macOS machines.
+#
+# For the public sharing repository only. The owner's assembly line does not
+# run this and assembly.json does not name it. It uses only GitHub's standard
+# hosted runners, which are free for public repositories, and pins every
+# action by commit.
+#
+# What it shows: the README's install line, unchanged except for the archive
+# link and checksum, downloads, checks and unpacks an archive made as
+# docs/release.md says; the installer brings uv (from its release, checked
+# against tools/uv-release.txt) and Python, installs, and the installed copy
+# opens its window offscreen; the platform's live module imports and answers
+# available(); the unit tests pass there; the uninstaller leaves nothing
+# sleight installed. What it cannot show: sound, a real audio device,
+# permission prompts, the warning dialog (SLEIGHT_INSTALL_REHEARSAL=1 skips
+# it), Smart App Control, Gatekeeper, a person's desktop session.
+name: installers
+
+on:
+  push:
+    branches: [main, soundmap]
+  pull_request:
+    branches: [main, soundmap]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: checks (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: uv from its checked release
+        run: bash .github/scripts/uv-for-ci.sh
+      - name: lint
+        run: ~/.local/bin/uv run --locked ruff check src tests
+      - name: dependency audit (needs the network, which a hosted runner has)
+        run: |
+          set -o pipefail
+          ~/.local/bin/uv run --locked python tools/audit.py | tee audit.log
+          ! grep -q '^DEPENDENCY AUDIT SKIPPED' audit.log
+
+  mac:
+    name: macOS ${{ matrix.image }}
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS 14 images are no longer offered. macos-26 is the newest;
+        # macos-15-intel is the last Intel image.
+        image: [macos-15, macos-26, macos-15-intel]
+    env:
+      SLEIGHT_INSTALL_REHEARSAL: "1"
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: archive and checksum, as docs/release.md makes them
+        run: |
+          git archive --format=tar.gz --prefix=sleight/ -o "$RUNNER_TEMP/sleight.tar.gz" HEAD
+          echo "ARCHIVE_SHA256=$(shasum -a 256 "$RUNNER_TEMP/sleight.tar.gz" | cut -d ' ' -f 1)" >> "$GITHUB_ENV"
+          sw_vers
+      - name: paste the README line into zsh, with no uv on PATH
+        run: |
+          test ! -e "$HOME/.local/bin/uv"
+          line=$(python3 .github/scripts/readme_line.py sh "file://$RUNNER_TEMP/sleight.tar.gz" "$ARCHIVE_SHA256")
+          env PATH=/usr/bin:/bin:/usr/sbin:/sbin zsh -f -c "$line"
+          # The line's status is its clean-up's; judge by what it left.
+          test -x "$HOME/.local/bin/uv"
+          test -f "$HOME/Desktop/sleight.command"
+          test -f "$HOME/Applications/sleight.command"
+          test -f "$HOME/Library/Application Support/sleight/uninstall.sh"
+          grep -q '^uv_ours=yes$' "$HOME/Library/Application Support/sleight/installed-by-sleight"
+          if compgen -G "${TMPDIR:-/tmp}/tmp.*/sleight.tar.gz" > /dev/null; then echo "the line left its folder"; exit 1; fi
+      - name: a wrong checksum installs nothing
+        run: |
+          line=$(python3 .github/scripts/readme_line.py sh "file://$RUNNER_TEMP/sleight.tar.gz" "$(printf '0%.0s' {1..64})")
+          env PATH=/usr/bin:/bin:/usr/sbin:/sbin zsh -f -c "$line" 2> refused.txt || true
+          cat refused.txt
+          tail -n 1 refused.txt | grep -qx sleight-install-checksum
+          if compgen -G "${TMPDIR:-/tmp}/tmp.*/sleight.tar.gz" > /dev/null; then echo "the line left its folder"; exit 1; fi
+      - name: start the installed copy through its launcher
+        run: bash "$HOME/Desktop/sleight.command" --smoke
+      - name: the live module imports and answers
+        run: |
+          dest=$(sed -n 's/.*--project "\(.*\)" sleight.*/\1/p' "$HOME/Desktop/sleight.command")
+          "$HOME/.local/bin/uv" run --locked --no-dev --project "$dest" python -c \
+            'from sleight import mac_tap; print("mac_tap.available():", mac_tap.available())'
+      - name: unit tests
+        run: UV_PYTHON_PREFERENCE=only-managed ~/.local/bin/uv run --locked --python 3.12.14 python -m unittest discover -s tests
+      - name: remove sleight
+        run: bash "$HOME/Library/Application Support/sleight/uninstall.sh"
+      - name: nothing sleight installed remains
+        run: |
+          for path in "$HOME/Library/Application Support/sleight" "$HOME/Desktop/sleight.command" \
+                      "$HOME/Applications/sleight.command" "$HOME/.local/bin/uv" "$HOME/.local/bin/uvx" \
+                      "$HOME/.local/share/uv/python" "$HOME/Library/Preferences/com.sleight.sleight.plist"; do
+            if [ -e "$path" ]; then echo "left behind: $path"; exit 1; fi
+          done
+
+  windows:
+    name: ${{ matrix.image }}
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 45
+    # pedalboard 0.9.26 has no Windows Arm64 wheel, so the Arm64 job is
+    # expected to end in the installer's own refusal; it still checks that
+    # the refusal left nothing behind.
+    continue-on-error: ${{ matrix.image == 'windows-11-arm' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # windows-latest is Windows Server 2025 (x64). The only Windows 11
+        # image offered is windows-11-arm (Arm64).
+        image: [windows-latest, windows-11-arm]
+    env:
+      SLEIGHT_INSTALL_REHEARSAL: "1"
+      QT_QPA_PLATFORM: offscreen
+    defaults:
+      run:
+        # Windows PowerShell 5.1, the one a friend's PC has.
+        shell: powershell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Windows PowerShell 5.1 parses every script and the README line
+        run: |
+          $PSVersionTable.PSVersion.ToString()
+          [Environment]::OSVersion.VersionString
+          python .github/scripts/readme_line.py powershell ARCHIVE_URL ARCHIVE_SHA256 | Set-Content "$env:RUNNER_TEMP\pasted.ps1" -Encoding utf8
+          $bad = 0
+          foreach ($path in @(Get-ChildItem tools\windows\*.ps1 | ForEach-Object FullName) + "$env:RUNNER_TEMP\pasted.ps1") {
+            $tokens = $null; $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors)
+            foreach ($e in $errors) { Write-Host "${path}:$($e.Extent.StartLineNumber): $($e.Message)"; $bad++ }
+          }
+          if ($bad) { exit 1 }
+      - name: archive and checksum, as docs/release.md makes them
+        run: |
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\www" | Out-Null
+          git archive --format=tar.gz --prefix=sleight/ -o "$env:RUNNER_TEMP\www\sleight.tar.gz" HEAD
+          "ARCHIVE_SHA256=$((Get-FileHash "$env:RUNNER_TEMP\www\sleight.tar.gz" -Algorithm SHA256).Hash)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: paste the README line, with no uv on PATH
+        run: |
+          $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', "$env:RUNNER_TEMP\www" -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 2
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'uv.exe')) }) -join ';'
+          # From a file: Windows PowerShell 5.1 drops quotes inside a string passed to a program.
+          python .github/scripts/readme_line.py powershell 'http://127.0.0.1:8765/sleight.tar.gz' $env:ARCHIVE_SHA256 | Set-Content "$env:RUNNER_TEMP\line.ps1" -Encoding utf8
+          powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\line.ps1"
+          python .github/scripts/readme_line.py powershell 'http://127.0.0.1:8765/sleight.tar.gz' ('0' * 64) | Set-Content "$env:RUNNER_TEMP\wrong.ps1" -Encoding utf8
+          $refused = powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\wrong.ps1"
+          Stop-Process -Id $server.Id -Force
+          if ($refused[-1] -ne 'sleight-install-checksum') { Write-Host 'a wrong checksum was not refused'; exit 1 }
+          if (Get-ChildItem $env:TEMP -Directory -Filter 'sleight-*' -ErrorAction SilentlyContinue) { Write-Host 'the line left its folder'; exit 1 }
+          if (-not (Test-Path "$env:LOCALAPPDATA\sleight\install.json")) { Write-Host 'not installed'; exit 1 }
+      - name: start the installed copy
+        run: |
+          $copy = (Get-Content "$env:LOCALAPPDATA\sleight\install.json" -Raw | ConvertFrom-Json).copy
+          & "$copy\.venv\Scripts\python.exe" -m sleight.app --smoke
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & "$copy\.venv\Scripts\python.exe" -c "from sleight import windows_tap; print('windows_tap.available():', windows_tap.available())"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($link in 'sleight.lnk', 'sleight restore volumes.lnk', 'remove sleight.lnk') {
+            if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) $link))) { Write-Host "missing $link"; exit 1 }
+          }
+      - name: unit tests
+        run: |
+          $env:UV_PYTHON_PREFERENCE = 'only-managed'
+          & "$env:USERPROFILE\.local\bin\uv.exe" run --locked --python 3.12.14 python -m unittest discover -s tests
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: remove sleight
+        if: always()
+        run: |
+          if (Test-Path "$env:LOCALAPPDATA\sleight\uninstall.ps1") {
+            powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\sleight\uninstall.ps1"
+          }
+      - name: nothing sleight installed remains
+        if: always()
+        run: |
+          $left = @("$env:LOCALAPPDATA\sleight", "$env:USERPROFILE\.local\bin\uv.exe", "$env:USERPROFILE\.local\bin\uvx.exe",
+                    (Join-Path ([Environment]::GetFolderPath('Programs')) 'sleight.lnk'),
+                    (Join-Path ([Environment]::GetFolderPath('Desktop')) 'sleight.lnk'),
+                    (Join-Path ([Environment]::GetFolderPath('Startup')) 'sleight restore volumes.lnk')) | Where-Object { Test-Path $_ }
+          $left += @(Get-ChildItem "$env:APPDATA\uv\python" -Directory -Filter 'cpython-3.12.14*' -ErrorAction SilentlyContinue | ForEach-Object FullName)
+          if ($left) { $left | ForEach-Object { Write-Host "left behind: $_" }; exit 1 }

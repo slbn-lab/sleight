@@ -1,0 +1,36 @@
+SADIE II Database, copyright 2018 University of York. Apache License 2.0.
+The Audio Lab, University of York: Cal Armstrong, Lewis Thresh and Gavin Kearney.
+https://www.york.ac.uk/sadie-project/database.html
+https://doi.org/10.5281/zenodo.12092466
+https://doi.org/10.3390/app8112029
+Sleight selects nearest measured directions from each 44.1 kHz, 16-bit,
+256-tap SOFA into a regular 10 by 15 degree float32 grid. Every grid point is
+a measured direction. The packaged impulse responses retain the original ear
+order and timing. At load, sleight scales D2, H3 and H4 by one broadband gain
+each so their diffuse-field level matches D1.
+Conversion: tools/prepare-hrtf.py. Direction interpolation happens at runtime.
+
+sadie-d1.npy  D1, Neumann KU100 dummy head
+  D1_HRIR_SOFA.zip/D1_44K_16bit_256tap_FIR_SOFA.sofa
+  SOFA SHA-256 efffbf7f8e963c8162f24f44944ed6f8a44f5d3c546e76a4d74a650a0e3766d2
+sadie-d2.npy  D2, GRAS KEMAR dummy head
+  D2_HRIR_SOFA.zip/D2_44K_16bit_256tap_FIR_SOFA.sofa
+  SOFA SHA-256 cbdf7e2addb230f7a991891830184b34cc19924a0fde3d8d488f952258e85aba
+sadie-h3.npy  H3, human subject
+  H3_HRIR_SOFA.zip/H3_44K_16bit_256tap_FIR_SOFA.sofa
+  SOFA SHA-256 9accd9579e04018f3a58660297f761e10b1be9c33cab0f83f3aeaef80b70f0a2
+sadie-h4.npy  H4, human subject
+  H4_HRIR_SOFA.zip/H4_44K_16bit_256tap_FIR_SOFA.sofa
+  SOFA SHA-256 f23ddf3b1190d9b003d9e3674fa663c2f17e4811138830fadf8b313abc42a181
+
+Separate from the SADIE II measurements above, fit-vr.npy and fit-orbit.npy
+are sleight models fitted to audio output from the dearVR and AMBEO Orbit
+settings of dearVR MICRO 1.0.3. They store envelope coefficients and delay
+estimates. See research/fit_profiles.py and docs/recovery.md.
+
+The linked room uses a separate calibration from research/fit_room.py.
+room-vr.npy and room-orbit.npy store a reduced basis, quantized scores,
+arrival estimates and quantized residual phases fitted to synthetic impulse
+tests of the same two MICRO 1.0.3 settings. room-bands.npy stores stable
+poles and weights fitted to six unit-band material responses. room-travel.npy
+stores simulated settling offsets and dimensions. See docs/recovery.md.

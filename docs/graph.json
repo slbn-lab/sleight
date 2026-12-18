@@ -1,0 +1,212 @@
+{
+  "nodes": [
+    {
+      "id": "setup",
+      "title": "Plug-in discovery",
+      "status": "Linux verified",
+      "detail": "Linux bridge bundles discovered and class IDs checked. Native Windows and macOS discovery paths implemented. Fresh installations need native trials."
+    },
+    {
+      "id": "live",
+      "title": "Selected player",
+      "status": "Implemented",
+      "detail": "Linux defaults to Tauon and can select a different player by exact application name. Device-input fallback is separate."
+    },
+    {
+      "id": "loop",
+      "title": "Own song loop",
+      "status": "Implemented",
+      "detail": "A 1\u201330-second passage is rendered at 44.1 kHz stereo through both real orders and kept at one cursor."
+    },
+    {
+      "id": "soundmap",
+      "title": "soundmap",
+      "status": "Implemented",
+      "detail": "PySide6 surface includes breadth, room level, plug-in parameters, flip, dry bypass, room candidate and level matching."
+    },
+    {
+      "id": "preset",
+      "title": "Two pinned presets",
+      "status": "Implemented",
+      "detail": "Independent local pins and portable JSON presets hold state. Plug-in paths remain in local settings."
+    },
+    {
+      "id": "router",
+      "title": "PipeWire adapter",
+      "status": "Traversal tested",
+      "detail": "On Linux, a silent player was routed to the USB-C output. Normal quit and forced VST worker failure restored ordinary playback. Restart passed the latest run after earlier misses."
+    },
+    {
+      "id": "host",
+      "title": "VST3 worker",
+      "status": "Linux verified",
+      "detail": "Standalone VST3 host loaded both installed bridged plug-ins and rendered the saved reference."
+    },
+    {
+      "id": "order",
+      "title": "Both serial orders",
+      "status": "Rendered",
+      "detail": "Renders share identical input and impulse peak alignment. Native versus REAPER differences are measured in the Linux evidence."
+    },
+    {
+      "id": "room",
+      "title": "Room-only experiment",
+      "status": "Rendered",
+      "detail": "Separate candidate widens difference between reflections-on and reflections-off MICRO renders, then recombines with direct. Audibility was not judged."
+    },
+    {
+      "id": "device",
+      "title": "Playback device",
+      "status": "Output link verified",
+      "detail": "The USB-C endpoint opened. Hardware swaps and subjective listening are still untested."
+    },
+    {
+      "id": "build",
+      "title": "AppImage",
+      "status": "Assembly recipe",
+      "detail": "The desktop recipe bundles Python, Qt and the audio dependencies, then launches an offscreen smoke check in the Linux AppImage. See the revision-bound assembly result."
+    },
+    {
+      "id": "input",
+      "title": "Stereo device input",
+      "status": "Implemented",
+      "detail": "Platform device adapter opens a user-selected stereo input and the current output. Native Windows and macOS trials remain open."
+    },
+    {
+      "id": "scene",
+      "title": "Moving walls",
+      "status": "Source candidate verified",
+      "detail": "scene.py supplies both the passage renderer and live worker. Direct position, image-source reflections, source breadth and off/variable low bypass are preset controls. See scene-measurements.json and tests/test_scene.py."
+    },
+    {
+      "id": "placement",
+      "title": "3D direct source and wall directions",
+      "status": "Measured against MICRO",
+      "detail": "binaural.py convolves the two source channels and both wall paths with the bundled SADIE D1 directional responses. Version 3 presets recall azimuth, elevation, distance and focus. Tests and docs/placement-probes.json cover direction, direct arrival, streaming and distance."
+    },
+    {
+      "id": "recovered-width",
+      "title": "Wider DSP",
+      "status": "30 oracle comparisons passed",
+      "detail": "Independent C++ core including LowBypass Off, variable crossover and mono. See docs/wider-recovery.json."
+    },
+    {
+      "id": "recovered-direct",
+      "title": "MICRO independent direct path",
+      "status": "Partial",
+      "detail": "Original ear banks, 44.1 kHz, Focus 100 and reflections off. See docs/micro-direct-recovery.json."
+    },
+    {
+      "id": "recovered-room",
+      "title": "MICRO room materials",
+      "status": "10 routine comparisons passed",
+      "detail": "Six weighted FIR prototypes. Room geometry and complete early return remain open. See docs/micro-material-recovery.json."
+    },
+    {
+      "id": "recovered-focus",
+      "title": "MICRO Focus",
+      "status": "Partially traced",
+      "detail": "Frequency and phase stages identified. See docs/micro-focus-recovery.json."
+    },
+    {
+      "id": "fusion",
+      "title": "Fusion of recovered stages",
+      "status": "Awaiting solo parity",
+      "detail": "Requires independently reproducible solo behavior for both original processors before listening trials."
+    }
+  ],
+  "edges": [
+    [
+      "setup",
+      "host"
+    ],
+    [
+      "live",
+      "router"
+    ],
+    [
+      "loop",
+      "host"
+    ],
+    [
+      "soundmap",
+      "preset"
+    ],
+    [
+      "preset",
+      "host"
+    ],
+    [
+      "router",
+      "host"
+    ],
+    [
+      "host",
+      "order"
+    ],
+    [
+      "host",
+      "room"
+    ],
+    [
+      "host",
+      "device"
+    ],
+    [
+      "order",
+      "device"
+    ],
+    [
+      "device",
+      "build"
+    ],
+    [
+      "input",
+      "host"
+    ],
+    [
+      "preset",
+      "scene"
+    ],
+    [
+      "loop",
+      "scene"
+    ],
+    [
+      "router",
+      "scene"
+    ],
+    [
+      "input",
+      "scene"
+    ],
+    [
+      "scene",
+      "device"
+    ],
+    [
+      "preset",
+      "placement"
+    ],
+    [
+      "placement",
+      "scene"
+    ],
+    [
+      "recovered-width",
+      "fusion"
+    ],
+    [
+      "recovered-direct",
+      "fusion"
+    ],
+    [
+      "recovered-room",
+      "fusion"
+    ],
+    [
+      "recovered-focus",
+      "fusion"
+    ]
+  ]
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "profile": "dearVR",
+    "focus": 0,
+    "peakFrames": [
+      176,
+      176
+    ],
+    "rmsInterauralPhaseChangeRadians": null
+  },
+  {
+    "profile": "dearVR",
+    "focus": 25,
+    "peakFrames": [
+      197,
+      176
+    ],
+    "rmsInterauralPhaseChangeRadians": 1.886796236038208
+  },
+  {
+    "profile": "dearVR",
+    "focus": 50,
+    "peakFrames": [
+      197,
+      175
+    ],
+    "rmsInterauralPhaseChangeRadians": 0.4716868996620178
+  },
+  {
+    "profile": "dearVR",
+    "focus": 75,
+    "peakFrames": [
+      197,
+      175
+    ],
+    "rmsInterauralPhaseChangeRadians": 0.0023914354387670755
+  },
+  {
+    "profile": "dearVR",
+    "focus": 100,
+    "peakFrames": [
+      197,
+      176
+    ],
+    "rmsInterauralPhaseChangeRadians": 0.00046491026296280324
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "focus": 0,
+    "peakFrames": [
+      176,
+      176
+    ],
+    "rmsInterauralPhaseChangeRadians": null
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "focus": 25,
+    "peakFrames": [
+      199,
+      176
+    ],
+    "rmsInterauralPhaseChangeRadians": 1.7995482683181763
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "focus": 50,
+    "peakFrames": [
+      198,
+      175
+    ],
+    "rmsInterauralPhaseChangeRadians": 0.2658102512359619
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "focus": 75,
+    "peakFrames": [
+      198,
+      175
+    ],
+    "rmsInterauralPhaseChangeRadians": 0.002436600159853697
+  },
+  {
+    "profile": "AMBEO Orbit",
+    "focus": 100,
+    "peakFrames": [
+      198,
+      175
+    ],
+    "rmsInterauralPhaseChangeRadians": 0.0006162666250020266
+  }
+]

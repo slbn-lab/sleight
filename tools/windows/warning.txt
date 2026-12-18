@@ -1,0 +1,25 @@
+Things not yet tried on Windows
+
+I have installed nothing yet.
+
+sleight's live sound has never been run on Windows. It was written from Microsoft's documentation and one other program's measurements.
+
+Live turns the other apps that are playing down to almost nothing in Windows' volume mixer and plays their sound itself. It sets them back when it stops.
+
+If sleight is cut off by a crash or a power cut, an app can stay quiet, even after a restart. Sign in again or open sleight, and it is set back the next time it plays sound while sleight is open or within an hour of signing in. If one is still quiet, run sleight restore volumes from the Start menu. Last of all, open Settings, then System, Sound and Volume mixer, and press Reset. That also resets which output each app uses.
+
+Each time you choose live, I test the method on the first app that plays. If this PC does not behave as expected, I stop and set the volumes back.
+
+Stop live before a call. You may stop hearing the other person.
+
+A sudden loud hiss is possible. Keep your volume low the first time.
+
+A screen recorder or OBS that records apps one at a time records them near-silent while live is on.
+
+On Windows 10, live may not work at all.
+
+When something goes wrong, press copy report in sleight's setup or on its message and send the text to {contact}.
+
+To remove everything later, choose remove sleight in the Start menu.
+
+sleight-install-untested-windows

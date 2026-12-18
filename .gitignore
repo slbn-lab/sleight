@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+*.vst3
+*.vstpreset
+*.rpp
+*.wav
+*.npz

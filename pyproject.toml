@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sleight"
+version = "0.1.0"
+license = "GPL-3.0-only"
+license-files = ["LICENSE", "NOTICE.md"]
+description = "Shape source and reflection breadth in a stereo listening scene."
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "numpy==2.4.4",
+    "pedalboard==0.9.26",
+    "PySide6==6.10.2",
+    # Core Audio taps for live system sound. Darwin 23.2 is macOS 14.2; older
+    # Macs skip it rather than try to build it, and keep live input.
+    "catap==0.6.3; sys_platform == 'darwin' and platform_release >= '23.2'",
+    "scipy==1.17.1",
+]
+
+[project.scripts]
+sleight = "sleight.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+exclude = ["sleight.qml", "sleight.qml.*"]
+
+[tool.setuptools.package-data]
+sleight = [ "fonts/*", "listener-moon.png", "paper/*.svg", "paper/*.json", "hrtf/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "hypothesis==6.173.3",
+    "pip-audit==2.10.1",
+    "ruff==0.17.7",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+# Syntax errors, pyflakes, bugbear and the security rules. Run by the line
+# as `uv run --locked ruff check src tests`.
+select = ["E9", "F", "B", "S"]
+ignore = [
+    # zip(strict=True) would add a length check inside the audio and DSP
+    # paths, which this rule set must not change. Their zips pair arrays
+    # built to one shape.
+    "B905",
+    # Flags every subprocess call. sleight starts its own workers by module
+    # name and named system tools, always with an argument list; the rules
+    # for shell use (S602, S604, S605) stay on.
+    "S603",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert, write fixtures under /tmp, call tools by name and define
+# helpers inside a loop for that iteration only.
+"tests/**" = ["S101", "S108", "S607", "B023"]
+# The component gallery's own check script asserts.
+"src/sleight/qml/deck/examples/**" = ["S101"]
+# pactl, parec, pacat, pw-dump and pw-link are PipeWire's own tools on PATH.
+"src/sleight/pipewire.py" = ["S607"]
+# git, asked only in a source checkout for the build identity.
+"src/sleight/controller.py" = ["S607"]

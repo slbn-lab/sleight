@@ -1,0 +1,118 @@
+{
+  "rate": 44100,
+  "wider": [
+    {
+      "cutoff": "Off",
+      "hz": 70,
+      "polarity": 1,
+      "side_rms": 0.1414213562137491,
+      "fold_residual": 4.168484717628984e-09
+    },
+    {
+      "cutoff": "Off",
+      "hz": 70,
+      "polarity": -1,
+      "side_rms": 0.14142135595436667,
+      "fold_residual": 0.14142135633479985
+    },
+    {
+      "cutoff": "Off",
+      "hz": 800,
+      "polarity": 1,
+      "side_rms": 0.1414208951282834,
+      "fold_residual": 7.363442761013144e-09
+    },
+    {
+      "cutoff": "Off",
+      "hz": 800,
+      "polarity": -1,
+      "side_rms": 0.14142135600691988,
+      "fold_residual": 0.1414208951309402
+    },
+    {
+      "cutoff": "199 Hz",
+      "hz": 70,
+      "polarity": 1,
+      "side_rms": 0.0021257160065807075,
+      "fold_residual": 7.420955904737565e-11
+    },
+    {
+      "cutoff": "199 Hz",
+      "hz": 70,
+      "polarity": -1,
+      "side_rms": 0.14142135584760407,
+      "fold_residual": 0.002125716006725754
+    },
+    {
+      "cutoff": "199 Hz",
+      "hz": 800,
+      "polarity": 1,
+      "side_rms": 0.1408820641436775,
+      "fold_residual": 3.1609626946613584e-09
+    },
+    {
+      "cutoff": "199 Hz",
+      "hz": 800,
+      "polarity": -1,
+      "side_rms": 0.14142135601655983,
+      "fold_residual": 0.1408820641436775
+    },
+    {
+      "cutoff": "802 Hz",
+      "hz": 70,
+      "polarity": 1,
+      "side_rms": 8.165971055861843e-06,
+      "fold_residual": 5.389093123479273e-14
+    },
+    {
+      "cutoff": "802 Hz",
+      "hz": 70,
+      "polarity": -1,
+      "side_rms": 0.14142135584702073,
+      "fold_residual": 8.165971055861843e-06
+    },
+    {
+      "cutoff": "802 Hz",
+      "hz": 800,
+      "polarity": 1,
+      "side_rms": 0.07033159515463196,
+      "fold_residual": 2.4773445059135566e-09
+    },
+    {
+      "cutoff": "802 Hz",
+      "hz": 800,
+      "polarity": -1,
+      "side_rms": 0.14142135592828103,
+      "fold_residual": 0.0703315951546997
+    }
+  ],
+  "micro": [
+    {
+      "focus": 0,
+      "direct_ear_peaks": [
+        0.13414695858955383,
+        0.08220535516738892
+      ],
+      "first_reflection_delta_sample": 540,
+      "late_delta_rms": 6.482617277989458e-05
+    },
+    {
+      "focus": 66,
+      "direct_ear_peaks": [
+        0.11189325898885727,
+        0.0357946902513504
+      ],
+      "first_reflection_delta_sample": 540,
+      "late_delta_rms": 6.482616723257836e-05
+    },
+    {
+      "focus": 100,
+      "direct_ear_peaks": [
+        0.10574783384799957,
+        0.03988097980618477
+      ],
+      "first_reflection_delta_sample": 540,
+      "late_delta_rms": 6.482615899641104e-05
+    }
+  ]
+}

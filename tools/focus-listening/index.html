@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sleight · Focus listening session</title>
+<style>
+:root{color-scheme:dark;font:18px/1.5 system-ui;color:#dce6f8;background:#101421}main{max-width:40rem;margin:5vh auto;padding:1rem}
+h2{font:1.45rem/1.35 Georgia,serif}small,legend{color:#b3c0da}button,a{font:inherit;color:inherit;outline:none}
+button{background:none;border:0;padding:.5em;min-width:44px;cursor:pointer}
+button[aria-pressed=true],button.primary{font-weight:bold;color:#82ded0}
+button:enabled:hover,button:active{color:#ffb27a}button:focus-visible,a:focus-visible{color:#ffe3a4;font-style:italic}
+button:disabled{opacity:.5;cursor:default}fieldset{margin:1rem 0;padding:0;border:0;min-inline-size:0}
+</style><main><div id="content"></div><p id="message" role="status"></p></main>
+<script>
+const content=document.querySelector('#content'),message=document.querySelector('#message');
+let ctx,source,origin=0,offset=0,trial,buffers={},heard=new Set(),answers={},epoch=0,active='',busy=false;
+function button(text,fn,parent=content){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;parent.append(b);return b}
+function line(text,tag='p'){const e=document.createElement(tag);e.textContent=text;content.append(e);return e}
+function warn(){
+ message.innerText='Things that did not answer\nI could not confirm this step. Earlier confirmed answers remain saved.\nThe session was interrupted.\n';
+ button('resume',start,message);
+ message.append(document.createElement('br'),'SLEIGHT-SESSION');
+ message.scrollIntoView({block:'nearest'})
+}
+function stop(keep=false){if(source){offset=keep?ctx.currentTime-origin:0;source.stop();source.disconnect();source=null}active=''}
+function paint(){document.querySelectorAll('[data-track]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.track===active));}
+async function play(name,b){
+  const id=++epoch;
+  try{
+    ctx??=new AudioContext();await ctx.resume();
+    if(!buffers[name]){const r=await fetch('/audio/'+name);if(!r.ok)throw Error();buffers[name]=await ctx.decodeAudioData(await r.arrayBuffer())}
+    if(id!==epoch)return;
+    stop(true);const s=ctx.createBufferSource();s.buffer=buffers[name];s.loop=true;s.connect(ctx.destination);
+    offset=offset%s.buffer.duration;s.start(0,offset);origin=ctx.currentTime-offset;source=s;active=name;paint();
+    setTimeout(()=>{if(id===epoch){heard.add(name);ready()}},500);
+  }catch{warn()}
+}
+function ready(){const n=document.querySelector('#next');if(n)n.disabled=busy||trial.tracks.some(k=>!heard.has(k))||Object.keys(answers).length!==(trial.tracks.length===2?1:3)}
+function choices(key,title,values){const f=document.createElement('fieldset');const l=document.createElement('legend');l.textContent=title;f.append(l);content.append(f);values.forEach(([name,value])=>{
+  const b=button(name,()=>{answers[key]=value;f.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));ready()},f);b.setAttribute('aria-pressed','false')})}
+async function write(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok&&r.status!==409)throw Error();return r.json()}
+function draw(t){
+  ++epoch;stop();offset=0;buffers={};heard=new Set();answers={};trial=t;content.replaceChildren();message.textContent='';
+  if(t.done){line('Session complete','h2');line(t.sent?'Your results were saved and queued in the original Paseo conversation. You can close this page.':'Your results are saved with this session.');
+    const a=document.createElement('a');a.href='/results.json';a.download='sleight-focus-results.json';a.textContent='Download your results';content.append(a);
+    if(!t.sent)button('Send results to Paseo',async()=>{try{draw(await write('/finish',{}))}catch{warn()}});return}
+  line('Round '+(t.index+1)+' of 23 · '+t.stage,'small');
+  const pair=t.tracks.length===2;
+  line(pair?'Which places the voice up and to the right while keeping its tone close to Dry?':(t.moving?'Follow the moving sound.':'Where do you hear the sound?'),'h2');
+  line(pair?'Switch during playback. Each clip contains speech followed by music.':'Listen to Dry for the original tone, then judge the processed clip on headphones.');
+  const transport=line('','div');
+  [['Dry',t.dry],...t.tracks.map((k,i)=>[pair?(i?'B':'A'):'Listen',k])].forEach(([label,k])=>{const b=button(label,()=>play(k,b),transport);b.dataset.track=k});
+  button('pause',()=>{++epoch;stop(true);paint()},transport);
+  if(pair)choices('pick','Your choice',[['A',0],['B',1],['No preference',-1]]);
+  else{
+    if(t.moving)choices('smooth','Movement continuity · 1 jumps, 5 smooth',scale());
+    else choices('direction','Apparent direction',[['Front','front'],['Behind','behind'],['Above','above'],['Elsewhere','elsewhere'],['Unsure','unsure']]);
+    choices('tone','Tone compared with Dry · 1 changed, 5 natural',scale());
+    choices('outside','Image location · 1 inside my head, 5 clearly outside',scale());
+  }
+  const n=button(t.index===22?'finish and send results':'save and next',async()=>{if(busy)return;busy=true;ready();try{draw(await write('/answer',{index:t.index,...answers}))}catch{warn()}finally{busy=false;ready()}});n.id='next';n.className='primary';ready()
+}
+function scale(){return [1,2,3,4,5].map(i=>[String(i),i])}
+async function start(){try{draw(await(await fetch('/trial')).json())}catch{warn()}}
+line('Use stereo headphones at a comfortable level. Pause your player and turn off any additional spatial processing. Start with seven A/B choices, then rate sixteen hidden clips. Progress saves after every round.');
+button('start or resume',start).className='primary';
+</script></html>

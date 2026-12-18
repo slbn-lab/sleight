@@ -1,0 +1,18 @@
+PALETTES = {
+    "red chalk": ["#1c1513", "#f5e3ca", "#cfb6a2", "#ffeaca", "#56332c", "#97644c", "#ff9671"],
+    "blueprint": ["#071a31", "#d3e9fa", "#9dbdd8", "#ecfbff", "#173e64", "#447da2", "#7ee5ff"],
+    "willow charcoal": ["#101815", "#e2ebd6", "#afbeac", "#f3f4de", "#304338", "#607967", "#d2eb82"],
+    "seasalt": ["#13171b", "#dedfdc", "#a6acae", "#f0efea", "#536877", "#708391", "#9ab5bd"],
+    "ribbon compote": ["#1b151c", "#e1d5d9", "#b6a3ae", "#f6e7e8", "#725970", "#94788e", "#c6acae"],
+    "black cherry": ["#110e18", "#f1dfea", "#a2adc9", "#9aafcb", "#422033", "#96475e", "#ffc074"],
+    "night honey": ["#101329", "#ece6fd", "#c8bdeb", "#ffc765", "#4a2844", "#734965", "#ff9c46"],
+    "lime pickle": ["#282519", "#e8eac8", "#d0c79e", "#cce678", "#40301f", "#6c8d48", "#f79986"],
+    "copper kettle": ["#0b1622", "#e3eaf3", "#a3b9d9", "#e99c69", "#352639", "#72535d", "#9cbbef"],
+    "mustard seed": ["#361f10", "#fff0c8", "#e6c893", "#f8cc4e", "#492637", "#9c7632", "#9dcfff"],
+    "paprika": ["#180c13", "#ffe4bb", "#f6b89a", "#f9895f", "#450f19", "#aa633c", "#a5cdff"],
+    "mint chocolate": ["#311c24", "#f7dcc9", "#c8b5b1", "#aeeac2", "#57332e", "#876252", "#ffa483"],
+    "blue corn": ["#232e47", "#ffe6bf", "#c4cbf1", "#9cb9e9", "#182543", "#8e7f62", "#ffa36c"],
+    "beetroot": ["#200720", "#fdd5ed", "#e3a2d1", "#e996b6", "#46102c", "#9c4a7c", "#c0fa5b"],
+    "ube": ["#241728", "#f7dfff", "#d9b6d0", "#b3acd1", "#352044", "#7868b2", "#f3bf77"],
+    "black sesame": ["#060709", "#e5e2d6", "#bdbbb1", "#fffdf0", "#45413d", "#66635a", "#ff6046"],
+}

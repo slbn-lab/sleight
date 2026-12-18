@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>sleight · soundmap</title>
+<style>
+:root{/*PALETTE*/;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--name);font:16px/1.5 system-ui,sans-serif}
+main{max-width:700px;margin:auto}
+nav,footer{display:flex;gap:8px 18px;flex-wrap:wrap;padding:16px}
+a,button{font:inherit;cursor:pointer;color:inherit;background:none;border:0;padding:0;text-align:left}
+a:hover,button:hover,a:focus-visible,button:focus-visible{text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:2px solid var(--name);outline-offset:4px}
+nav{font-size:14px;align-items:center}
+nav button{color:var(--work)}
+footer{font-size:14px;color:var(--caption)}
+#map{position:relative;height:2370px;min-width:300px}
+svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.hit{stroke:transparent;stroke-width:24;pointer-events:stroke;cursor:pointer}
+g:hover path{opacity:1}
+g:hover path:first-of-type{stroke:var(--name)}
+#legend{display:flex;flex-wrap:wrap;gap:8px 18px}
+#legend i{display:inline-block;width:26px;margin:0 6px 4px 0;border-top:3px solid}
+#legend span:first-child i{border-top:5px solid var(--main)}
+#legend span:nth-child(2) i{border-color:var(--branch)}
+#legend span:nth-child(3) i{border-top:5px double var(--handoff)}
+#legend span:last-child i{border-color:var(--retry)}
+.stop{position:absolute;display:grid;place-items:center;width:46px;height:46px;transform:translate(-50%,-50%);scroll-margin:65px;font-size:15px;line-height:1.2;font-weight:500}
+.stop span{position:absolute;left:41px;top:50%;transform:translateY(-50%);width:max-content;max-width:min(145px,calc(50vw - 47px));text-wrap:balance}
+.stop i{width:16px;height:16px;background:var(--ground);border:3px solid var(--work);border-radius:50%}
+.stop.human i{border-color:var(--human);border-radius:1px}
+.stop.decision i{border-color:var(--decision);border-radius:0;transform:scale(.85) rotate(45deg)}
+.stop:focus-visible{outline:none}
+.stop:focus-visible i{outline:2px solid var(--name);outline-offset:4px}
+.stop:hover span,.stop:focus-visible span{text-decoration:underline}
+.caption{position:absolute;color:var(--caption);font-size:13px;transform:translateY(-50%);pointer-events:none}
+dialog{width:min(680px,96vw);max-height:90dvh;overflow:auto;background:var(--ground);border:0;color:var(--name);padding:clamp(14px,4vw,36px)}
+dialog::backdrop{background:rgba(0,0,0,.86)}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h2{font:normal 26px Georgia,serif;margin:0}
+p{max-width:60ch}
+#links{margin-top:18px}
+#links button,#clips button{display:block;min-height:44px}
+#code,#clips button[aria-pressed=true]{color:var(--work)}
+#code{min-height:44px}
+#clips{margin-bottom:14px}
+audio{width:100%;max-width:400px;display:block}
+pre{white-space:pre-wrap;font:13px/1.5 monospace;user-select:text}
+#text{overflow-wrap:anywhere}
+small{color:var(--caption)}
+</style>
+<main>
+<nav aria-label="routes"><button id="listen">hear the difference</button><a href="#input">input</a><a href="#move">field</a><a href="#reference">comparison</a></nav>
+<div id="map"><svg aria-hidden="true"></svg></div>
+<footer><span style="color:var(--work)">○ work</span><span style="color:var(--decision)">◇ decision</span><span style="color:var(--human)">□ your action</span>
+<div id="legend" style="color:var(--district)"><span><i></i>usual route</span><span><i></i>alternative</span><span><i></i>handoff</span><span><i></i>resume</span></div></footer>
+</main>
+<dialog aria-labelledby="title">
+<header><h2 id="title"></h2><button id="close" autofocus>close</button></header>
+<section id="body"><p id="method"></p>
+<div id="clips">
+<small>Two seconds of the same synthetic phrase, matched by stereo RMS. The camera example reuses the front recording. The third plays a separate render. Use headphones.</small>
+<button data-az="0">front</button><button data-az="0">camera turned · source still in front</button><button data-az="60">source moved · 60° right</button>
+<audio controls preload="none"></audio>
+</div></section>
+<button id="code">inspect source</button>
+<div id="text" hidden></div><div id="links"></div>
+</dialog>
+<script>
+const data=/*DATA*/;
+const $=s=>document.querySelector(s),map=$('#map'),svg=$('svg'),dialog=$('dialog'),audio=$('audio');
+const {nodes,edges}=data;
+function el(tag,parent,text,cls){
+ const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e
+}
+function at(e,x,y){e.style.left=x+'px';e.style.top=y+'px'}
+function vector(tag,parent,attrs){
+ const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
+ parent.append(e);return e
+}
+function go(key){
+ const button=document.getElementById(key);
+ button.scrollIntoView({block:'center'});button.focus({preventScroll:true})
+}
+let origin,key;
+function showCode(open){
+ audio.pause();
+ $('#body').hidden=$('#links').hidden=open;$('#text').hidden=!open;
+ $('#code').textContent=open?'back to method':'inspect source';
+ $('#code').setAttribute('aria-expanded',String(open));dialog.scrollTop=0
+}
+function inspect(id,from){
+ origin=from;key=id;
+ const n=nodes[id];$('#title').textContent=n.name;$('#method').textContent=n.method;
+ $('#clips').hidden=!['move','play','orbit','place'].includes(id);
+ const links=$('#links'),text=$('#text');links.replaceChildren();text.replaceChildren();
+ for(const [a,b,role,label] of edges){
+  if(a!==id)continue;
+  el('button',links,(label?label+' → ':'')+nodes[b].name).onclick=()=>{dialog.close();go(b)}
+ }
+ const repo=el('a',el('p',text),'sleight · project guide');
+ repo.href='../README.md';repo.target='_blank';repo.rel='noopener';
+ el('small',text,'Source snapshot · '+data.revision);
+ for(const [i,ref] of n.refs.entries()){
+  const link=el('a',el('p',text),ref.file+' · '+ref.symbol+' · L'+ref.lines);
+  link.href='#source/'+data.revision+'/'+id+'/'+i;
+  el('code',el('pre',text),ref.text)
+ }
+ showCode(false);if(!dialog.open)dialog.showModal()
+}
+$('#code').onclick=()=>showCode($('#text').hidden);
+$('#close').onclick=()=>dialog.close();
+dialog.onclose=()=>{
+ audio.pause();audio.removeAttribute('src');audio.load();
+ for(const b of document.querySelectorAll('[data-az]'))b.removeAttribute('aria-pressed');
+ if(document.activeElement===document.body)origin.focus({preventScroll:true});
+ if(location.hash.startsWith('#source/'))history.replaceState(null,'','#'+key)
+};
+dialog.onclick=e=>{
+ const r=dialog.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) {
+  if(e.target===dialog && e.detail)dialog.close()
+ }
+};
+for(const b of document.querySelectorAll('[data-az]')){
+ b.onclick=()=>{
+  for(const choice of document.querySelectorAll('[data-az]'))choice.setAttribute('aria-pressed',String(choice===b));
+  audio.src='data:audio/wav;base64,'+data.audio[b.dataset.az];
+  audio.play().catch(()=>{if(audio.error)b.setAttribute('aria-pressed','false')})
+ }
+}
+$('#listen').onclick=e=>inspect('move',e.currentTarget);
+for(const [id,n] of Object.entries(nodes)){
+ const b=el('button',map,null,'stop '+n.kind);b.id=id;b.setAttribute('aria-haspopup','dialog');
+ el('i',b);el('span',b,n.name);b.onclick=()=>inspect(id,b)
+}
+function layout(){
+ const w=map.clientWidth,left=w*.08,right=w*.55;
+ svg.replaceChildren();map.querySelectorAll('.caption').forEach(e=>e.remove());
+ for(const [id,n] of Object.entries(nodes)){n.x=n.lane?right:left;at(document.getElementById(id),n.x,n.y)}
+ for(const [a,b,role,label] of edges){
+  const {x,y}=nodes[a],{x:u,y:v}=nodes[b],mid=(y+v)/2;
+  let d='M'+x+' '+y+' C'+x+' '+mid+' '+u+' '+mid+' '+u+' '+v;
+  let cx=u+15,cy=v-34;
+  if(x===u)cy=role==='main'?Math.min(y+107,v-34):y+37;
+  if(a==='orbit'||a==='locate'){
+   const r=a==='orbit'?left+(right-left)*.62:right-32;
+   d='M'+x+' '+y+' Q'+r+' '+y+' '+r+' '+(y-36)+' L'+r+' '+(v+36)+' Q'+r+' '+v+' '+u+' '+v;
+   if(a==='orbit')d='M'+x+' '+y+' C'+(x-18)+' '+(y-60)+' '+(u+20)+' '+(y-20)+' '+u+' '+v;
+   cx=a==='orbit'?x+15:r-62;cy=a==='orbit'?y+38:mid
+  }
+  if(a==='pair'&&b==='orders'){
+   const r=left+(right-left)*.27;
+   d='M'+x+' '+y+' Q'+r+' '+y+' '+r+' '+(y+60)+' L'+r+' '+(v-60)+' Q'+r+' '+v+' '+u+' '+v;
+   cx=r+14;cy=v-66
+  }
+  if(a==='move'&&role==='main')cy=v-34;
+  if(a==='retry'||a==='pan'||a==='orders'){cx=x+15;cy=y+37}
+  const g=vector('g',svg,{}),line=(ink,width,opacity=1,cls='')=>vector('path',g,{d,stroke:'var(--'+ink+')','stroke-width':width,opacity,class:cls});
+  vector('title',g,{}).textContent=(label?label+' → ':'')+nodes[b].name;
+  if(role==='handoff'){line(role,4.8,.74);line('ground',1.8)}
+  else line(role,role==='main'?5:2.5,role==='main'?1:role==='retry'?.92:.62);
+  line(role,24,1,'hit').onclick=()=>go(b);
+  if(label)at(el('span',map,label,'caption'),cx,cy)
+ }
+}
+layout();new ResizeObserver(layout).observe(map);
+function route(){
+ const [type,sha,id,index]=location.hash.slice(1).split('/');
+ if(type==='source'&&sha===data.revision&&Object.hasOwn(nodes,id)&&/^\d+$/.test(index)&&nodes[id].refs[index]){
+  if(!dialog.open||key!==id){if(!dialog.open)go(id);inspect(id,document.getElementById(id))}
+  showCode(true);$('#text').querySelectorAll('pre')[index].scrollIntoView({block:'nearest'})
+ }else if(Object.hasOwn(nodes,type)){if(dialog.open)dialog.close();go(type)}
+}
+addEventListener('hashchange',route);route();
+</script></html>
